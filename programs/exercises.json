@@ -9,7 +9,8 @@
   ],
   "page": 171,
   "tips": "Omoplates serrées, barre vers le bas des pecs, pieds ancrés au sol.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "dev_couche_halteres": {
   "name": "Développé couché haltères",
@@ -21,7 +22,8 @@
   ],
   "page": null,
   "tips": "Descendre les haltères à hauteur de poitrine, coudes à ~45° du buste.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "dev_couche_smith": {
   "name": "Développé couché guidé",
@@ -33,7 +35,8 @@
   ],
   "page": null,
   "tips": "Banc placé pour que la barre arrive au bas des pecs. Omoplates serrées.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "dev_incline": {
   "name": "Développé incliné",
@@ -45,7 +48,8 @@
   ],
   "page": 176,
   "tips": "Banc 30–45°, barre vers le haut des pecs, coudes pas trop ouverts.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "dev_incline_halteres": {
   "name": "Développé incliné haltères",
@@ -57,7 +61,8 @@
   ],
   "page": null,
   "tips": "Banc 30°. Plus d'amplitude qu'à la barre, épaules plus à l'aise.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "dips": {
   "name": "Dips",
@@ -72,7 +77,8 @@
    "pompes",
    "dev_couche_halteres"
   ],
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "pompes": {
   "name": "Pompes",
@@ -81,7 +87,8 @@
   "req": [],
   "page": null,
   "tips": "Corps gainé en planche, poitrine jusqu'au sol. Trop facile : pieds surélevés ou lest.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "cross_over": {
   "name": "Cross-over (poulies)",
@@ -92,7 +99,8 @@
   ],
   "page": 188,
   "tips": "Bras légèrement fléchis et fixes, ramener les mains devant le bas des pecs.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "pec_deck": {
   "name": "Butterfly (pec deck)",
@@ -103,7 +111,8 @@
   ],
   "page": null,
   "tips": "Coudes à hauteur d'épaules, serrer 1 s au centre.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "ecarte_allonge": {
   "name": "Écartés allongé",
@@ -115,7 +124,8 @@
   ],
   "page": 185,
   "tips": "Coudes légèrement fléchis et fixes, descendre jusqu'à sentir l'étirement.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "pull_over": {
   "name": "Pull-over haltère",
@@ -127,7 +137,8 @@
   ],
   "page": null,
   "tips": "Bras quasi tendus, descendre l'haltère derrière la tête en inspirant.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "tractions": {
   "name": "Tractions à la barre fixe",
@@ -141,7 +152,8 @@
   "eq": "pdc",
   "alt": [
    "tirage_poulie_haute"
-  ]
+  ],
+  "img": 2
  },
  "tirage_poulie_haute": {
   "name": "Tirage vertical poulie haute",
@@ -152,7 +164,8 @@
   ],
   "page": null,
   "tips": "Tirer la barre vers le haut de la poitrine, buste légèrement incliné, coudes vers le bas.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "rowing": {
   "name": "Rowing (poulie basse)",
@@ -163,7 +176,8 @@
   ],
   "page": 121,
   "tips": "Dos droit, tirer les coudes vers l'arrière, serrer les omoplates en fin de mouvement.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "rowing_barre": {
   "name": "Rowing barre buste penché",
@@ -174,7 +188,8 @@
   ],
   "page": null,
   "tips": "Buste penché ~45°, dos plat, tirer la barre vers le nombril.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "rowing_haltere": {
   "name": "Rowing haltère un bras",
@@ -186,7 +201,8 @@
   ],
   "page": null,
   "tips": "Main et genou sur le banc, tirer le coude vers la hanche.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "rowing_inverse": {
   "name": "Rowing inversé (australien)",
@@ -197,7 +213,8 @@
   ],
   "page": null,
   "tips": "Sous la barre guidée, corps gainé, tirer la poitrine vers la barre.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "souleve_terre": {
   "name": "Soulevé de terre",
@@ -208,7 +225,8 @@
   ],
   "page": 158,
   "tips": "Dos plat OBLIGATOIRE, barre collée aux jambes, pousser avec les jambes. Léger en reprise.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "tirage_bras_tendus": {
   "name": "Tirage bras tendus poulie haute",
@@ -219,7 +237,8 @@
   ],
   "page": null,
   "tips": "Bras quasi tendus, ramener la barre aux cuisses en serrant les dorsaux.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "shrugs": {
   "name": "Shrugs (haussements d'épaules)",
@@ -230,7 +249,8 @@
   ],
   "page": null,
   "tips": "Monter les épaules vers les oreilles, tenir 1 s, sans rouler les épaules.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "superman": {
   "name": "Extensions lombaires au sol",
@@ -239,7 +259,8 @@
   "req": [],
   "page": null,
   "tips": "Allongé ventre au sol, décoller buste et jambes, tenir 2 s.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "dev_militaire": {
   "name": "Développé militaire (devant)",
@@ -250,7 +271,8 @@
   ],
   "page": null,
   "tips": "Debout gainé, barre devant le visage, pousser au-dessus de la tête.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "dev_halteres_assis": {
   "name": "Développé haltères assis",
@@ -262,7 +284,8 @@
   ],
   "page": null,
   "tips": "Dossier vertical, haltères à hauteur d'oreilles, pousser sans verrouiller.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "dev_nuque": {
   "name": "Développé nuque",
@@ -273,7 +296,8 @@
   ],
   "page": 79,
   "tips": "Seulement si épaules souples et sans douleur. Sinon : développé devant.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "arnold": {
   "name": "Développé Arnold",
@@ -285,7 +309,8 @@
   ],
   "page": null,
   "tips": "Paumes vers soi en bas, rotation en montant, paumes vers l'avant en haut.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "elev_lat": {
   "name": "Élévations latérales",
@@ -296,7 +321,8 @@
   ],
   "page": 87,
   "tips": "Coudes légèrement fléchis, monter jusqu'à l'horizontale, pas plus haut.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "elev_lat_poulie": {
   "name": "Élévation latérale poulie basse",
@@ -307,7 +333,8 @@
   ],
   "page": null,
   "tips": "Un bras à la fois, câble devant le corps, tension continue.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "elev_lat_penche": {
   "name": "Élévations latérales penché en avant",
@@ -318,7 +345,8 @@
   ],
   "page": 95,
   "tips": "Buste penché dos plat, ouvrir les bras vers l'extérieur (arrière d'épaule).",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "face_pull": {
   "name": "Face pull",
@@ -329,7 +357,8 @@
   ],
   "page": null,
   "tips": "Corde à hauteur du visage, tirer vers les yeux en écartant les mains. Top pour la santé des épaules.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "elev_frontales": {
   "name": "Élévations frontales",
@@ -340,7 +369,8 @@
   ],
   "page": null,
   "tips": "Monter devant soi jusqu'à hauteur des yeux, sans élan.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "curl": {
   "name": "Curls (barre)",
@@ -351,7 +381,8 @@
   ],
   "page": 205,
   "tips": "Coudes collés au corps, aucun balancier du buste.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "curl_halteres": {
   "name": "Curls haltères alternés",
@@ -362,7 +393,8 @@
   ],
   "page": null,
   "tips": "Tourner le poignet en montant (supination), coudes fixes.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "curl_incline": {
   "name": "Curls incliné",
@@ -374,7 +406,8 @@
   ],
   "page": 208,
   "tips": "Banc incliné, bras pendants derrière le buste : étirement max.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "hammer_curl": {
   "name": "Hammer curls",
@@ -385,7 +418,8 @@
   ],
   "page": 214,
   "tips": "Prise neutre (pouces vers le haut), coudes fixes.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "curl_poulie": {
   "name": "Curls poulie basse",
@@ -396,7 +430,8 @@
   ],
   "page": null,
   "tips": "Tension constante, contracter 1 s en haut.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "curl_concentre": {
   "name": "Curl concentré",
@@ -408,7 +443,8 @@
   ],
   "page": null,
   "tips": "Assis, coude calé contre l'intérieur de la cuisse, montée lente.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "dev_couche_serre": {
   "name": "Développé couché serré",
@@ -420,7 +456,8 @@
   ],
   "page": 171,
   "tips": "Mains à largeur d'épaules, coudes près du corps.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "ext_allonge": {
   "name": "Extensions allongé",
@@ -432,7 +469,8 @@
   ],
   "page": 234,
   "tips": "Coudes fixes pointés vers le plafond, descendre vers le front.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "pushdown": {
   "name": "Pushdown (poulie haute)",
@@ -443,7 +481,8 @@
   ],
   "page": 240,
   "tips": "Coudes collés au corps, seul l'avant-bras bouge.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "ext_poulie_nuque": {
   "name": "Extension corde au-dessus de la tête",
@@ -454,7 +493,8 @@
   ],
   "page": null,
   "tips": "Dos à la poulie, coudes près de la tête, tendre les bras vers l'avant.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "ext_nuque_haltere": {
   "name": "Extension nuque haltère",
@@ -465,7 +505,8 @@
   ],
   "page": null,
   "tips": "Haltère tenu à deux mains derrière la tête, coudes serrés vers le plafond.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "reverse_dips": {
   "name": "Reverse dips (entre bancs)",
@@ -476,7 +517,8 @@
   ],
   "page": 233,
   "tips": "Mains sur un banc derrière soi, descendre jusqu'à 90° aux coudes.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "kickback": {
   "name": "Kickback haltère",
@@ -488,7 +530,8 @@
   ],
   "page": null,
   "tips": "Buste penché, bras collé au corps, tendre l'avant-bras vers l'arrière.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "reverse_curl": {
   "name": "Reverse curls",
@@ -499,7 +542,8 @@
   ],
   "page": 222,
   "tips": "Prise pronation (paumes vers le bas), coudes fixes contre le corps.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "curl_poignets": {
   "name": "Curl poignets",
@@ -511,7 +555,8 @@
   ],
   "page": null,
   "tips": "Avant-bras posés sur le banc, seuls les poignets bougent.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "farmer_walk": {
   "name": "Marche du fermier",
@@ -523,7 +568,8 @@
   "page": null,
   "tips": "Haltères lourds, marcher droit et gainé. Reps = secondes.",
   "unit": "s",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "crunch": {
   "name": "Crunches",
@@ -532,7 +578,8 @@
   "req": [],
   "page": 308,
   "tips": "Enrouler le haut du dos, lombaires collées au sol, expirer en montant.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "crunch_poulie": {
   "name": "Crunch à genoux poulie haute",
@@ -543,7 +590,8 @@
   ],
   "page": null,
   "tips": "À genoux, enrouler le buste vers le sol, les hanches ne bougent pas.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "crunch_lat": {
   "name": "Crunches latéraux",
@@ -552,7 +600,8 @@
   "req": [],
   "page": 309,
   "tips": "Enrouler le buste sur le côté, sans tirer sur la nuque.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "rotation_lat": {
   "name": "Rotations latérales (poulie)",
@@ -566,7 +615,8 @@
   "alt": [
    "russian_twist"
   ],
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "russian_twist": {
   "name": "Russian twist",
@@ -575,7 +625,8 @@
   "req": [],
   "page": null,
   "tips": "Assis pieds décollés, rotation du buste d'un côté à l'autre.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "releve_jambes": {
   "name": "Relevés de jambes suspendu",
@@ -589,7 +640,8 @@
   "eq": "pdc",
   "alt": [
    "releve_jambes_sol"
-  ]
+  ],
+  "img": 2
  },
  "releve_jambes_sol": {
   "name": "Relevés de jambes au sol",
@@ -598,7 +650,8 @@
   "req": [],
   "page": null,
   "tips": "Allongé, mains sous les fesses, monter les jambes et décoller le bassin.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "gainage": {
   "name": "Gainage (planche)",
@@ -608,7 +661,8 @@
   "page": null,
   "tips": "Corps droit des épaules aux talons, fessiers serrés. Reps = secondes.",
   "eq": "pdc",
-  "unit": "s"
+  "unit": "s",
+  "img": 2
  },
  "gainage_lat": {
   "name": "Gainage latéral",
@@ -618,7 +672,8 @@
   "page": null,
   "tips": "Sur l'avant-bras, bassin haut et aligné. Reps = secondes par côté.",
   "eq": "pdc",
-  "unit": "s"
+  "unit": "s",
+  "img": 2
  },
  "roue_abdos": {
   "name": "Roue abdominale",
@@ -629,7 +684,8 @@
   ],
   "page": null,
   "tips": "À genoux, dérouler sans creuser le dos, revenir en contractant les abdos.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "squat_barre": {
   "name": "Squat barre",
@@ -641,7 +697,8 @@
   ],
   "page": null,
   "tips": "Barre sur les trapèzes, dos plat, descendre cuisses parallèles au sol.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "hack_squat": {
   "name": "Hack squat",
@@ -652,7 +709,8 @@
   ],
   "page": 261,
   "tips": "Dos plaqué, genoux dans l'axe des pieds, descente contrôlée.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "squat_smith": {
   "name": "Squat guidé",
@@ -663,7 +721,8 @@
   ],
   "page": null,
   "tips": "Pieds légèrement devant la barre, dos droit, descente contrôlée.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "presse": {
   "name": "Presse à cuisses",
@@ -674,7 +733,8 @@
   ],
   "page": 262,
   "tips": "Bas du dos collé au dossier, ne jamais verrouiller les genoux en haut.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "goblet_squat": {
   "name": "Goblet squat",
@@ -685,7 +745,8 @@
   ],
   "page": null,
   "tips": "Haltère contre la poitrine, coudes entre les genoux en bas.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "fentes": {
   "name": "Fentes avant haltères",
@@ -696,7 +757,8 @@
   ],
   "page": null,
   "tips": "Grand pas, genou arrière vers le sol, buste droit.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "squat_bulgare": {
   "name": "Squat bulgare",
@@ -708,7 +770,8 @@
   ],
   "page": null,
   "tips": "Pied arrière sur le banc, descendre à la verticale. Brûle, mais très efficace.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "leg_ext": {
   "name": "Leg extensions",
@@ -719,7 +782,8 @@
   ],
   "page": 271,
   "tips": "Montée contrôlée, marquer 1 s jambes tendues.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "sissy_squat": {
   "name": "Sissy squat",
@@ -728,7 +792,8 @@
   "req": [],
   "page": null,
   "tips": "Se pencher en arrière en avançant les genoux, une main en appui.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "leg_curl_assis": {
   "name": "Leg curls assis",
@@ -739,7 +804,8 @@
   ],
   "page": 285,
   "tips": "Cuisses bien calées, ramener les talons sous le siège.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "leg_curl_allonge": {
   "name": "Leg curls allongé",
@@ -750,7 +816,8 @@
   ],
   "page": 286,
   "tips": "Bassin plaqué au banc, ne pas cambrer le bas du dos.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "sdt_roumain": {
   "name": "Soulevé de terre roumain",
@@ -761,7 +828,8 @@
   ],
   "page": null,
   "tips": "Jambes quasi tendues, pousser les fesses en arrière, barre le long des cuisses.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "sdt_roumain_halteres": {
   "name": "Soulevé de terre roumain haltères",
@@ -772,7 +840,8 @@
   ],
   "page": null,
   "tips": "Fesses en arrière, dos plat, haltères le long des jambes jusqu'à mi-tibia.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "nordic_curl": {
   "name": "Nordic curl",
@@ -781,7 +850,8 @@
   "req": [],
   "page": null,
   "tips": "Pieds bloqués, se laisser tomber le plus lentement possible.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "hip_thrust": {
   "name": "Hip thrust",
@@ -793,7 +863,8 @@
   ],
   "page": null,
   "tips": "Haut du dos sur le banc, barre sur les hanches, pousser et serrer les fessiers en haut.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "pont_fessier": {
   "name": "Pont fessier",
@@ -802,7 +873,8 @@
   "req": [],
   "page": null,
   "tips": "Allongé, pieds au sol, monter le bassin et serrer 2 s.",
-  "eq": "pdc"
+  "eq": "pdc",
+  "img": 2
  },
  "kickback_poulie": {
   "name": "Kickback fessier poulie basse",
@@ -813,7 +885,8 @@
   ],
   "page": null,
   "tips": "Jambe tendue vers l'arrière, sans cambrer.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "chameau": {
   "name": "Mollets « chameau »",
@@ -824,7 +897,8 @@
   ],
   "page": 295,
   "tips": "Amplitude max : talons bien bas, puis monter sur la pointe des pieds.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "mollets_debout": {
   "name": "Mollets debout haltères",
@@ -835,7 +909,8 @@
   ],
   "page": null,
   "tips": "Avant du pied sur une marche, descendre talons bas, monter au max, 1 s en haut.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "mollets_presse": {
   "name": "Mollets à la presse",
@@ -846,7 +921,8 @@
   ],
   "page": null,
   "tips": "Seul l'avant du pied sur le plateau, amplitude complète.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  },
  "mollets_assis": {
   "name": "Mollets assis",
@@ -858,6 +934,7 @@
   ],
   "page": null,
   "tips": "Haltère sur les genoux, avant du pied surélevé.",
-  "eq": "charge"
+  "eq": "charge",
+  "img": 2
  }
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#16161a">
+  <meta name="theme-color" content="#0a0c0f">
   <title>Fonte Club</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -11,15 +11,9 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="update" hidden><span>🆕 Nouvelle version disponible</span><button data-act="update">Actualiser</button></div>
+  <div id="update" hidden><span>Nouvelle version disponible</span><button class="btn-primary" data-act="update">Actualiser</button></div>
   <main id="app"><p class="loading">Chargement…</p></main>
-
-  <nav id="tabs">
-    <a href="#/" data-tab="home"><span>🏠</span>Aujourd'hui</a>
-    <a href="#/prog" data-tab="prog"><span>📋</span>Programme</a>
-    <a href="#/hist" data-tab="hist"><span>📈</span>Historique</a>
-    <a href="#/settings" data-tab="settings"><span>⚙️</span>Réglages</a>
-  </nav>
+  <nav id="tabs"></nav>
 
   <dialog id="dlg"><form method="dialog" id="dlg-body"></form></dialog>
   <input type="file" id="file-photo-cam" accept="image/*" capture="environment" hidden>

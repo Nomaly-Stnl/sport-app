@@ -9,7 +9,8 @@ PWA de suivi muscu perso : séance du jour, image de l'exercice, objectif (séri
 - **Matériel** : Réglages → Mon matériel (+ réglage exercice par exercice). Un exercice impossible est remplacé automatiquement par une variante (même mouvement → même muscle). Bouton 🔁 Variante pendant la séance pour choisir soi-même (mémorisé).
 - **Double progression** : d'abord les reps (⬆️ → « Plus de reps »), puis la charge. Après 2 séances validées à la même charge, l'app propose +charge (×2 pour jambes / soulevé de terre).
 - **Mode reprise** : charges à 60 → 70 → 80 → 90 % sur 4 semaines, puis retour auto à 100 %.
-- **Photos** : bouton 📷 sur chaque exercice. Stockées compressées sur le téléphone.
+- **Séances courtes** (par défaut 3 exercices max) : chaque séance du programme est découpée en parties, enchaînées dans l'ordre. Réglable dans Réglages → Format des séances.
+- **Illustrations** : 2 photos par exercice (position de départ / d'arrivée, animées) issues de [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (domaine public, Unlicense). Bouton appareil photo pour mettre sa propre image (stockée sur le téléphone).
 - **Sauvegarde** : Réglages → Exporter (partage Android : WhatsApp, NAS, Drive…). Import = restauration ou nouveau programme.
 - **Mises à jour** : bandeau « Nouvelle version — Actualiser » quand une nouvelle version est publiée.
 
@@ -21,6 +22,7 @@ sw.js                             cache hors ligne + détection des mises à jou
 manifest.webmanifest  icons/      installation PWA
 programs/exercises.json           catalogue (77 exercices : groupe, mouvement, matériel requis, page du livre, conseils)
 programs/*.json                   programmes intégrés + index.json
+img/<exercice>-0.jpg, -1.jpg      illustrations (Free Exercise DB, domaine public)
 ```
 
 ## Publier une mise à jour
