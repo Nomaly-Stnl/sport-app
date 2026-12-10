@@ -26,7 +26,7 @@ const GROUPS = {
 const EQUIPMENT = {
   barre: 'Barre droite + disques', halteres: 'Haltères', banc: 'Banc plat', banc_incl: 'Banc inclinable',
   rack: 'Rack / cage à squat', smith: 'Barre guidée (Smith)', barre_fixe: 'Barre de traction',
-  paralleles: 'Barres parallèles (dips)', poulie_haute: 'Poulie haute', poulie_basse: 'Poulie basse',
+  paralleles: 'Barres parallèles (dips)', poulie_haute: 'Poulie haute', poulie_basse: 'Poulie basse', poulie_double: 'Double poulie (vis-à-vis)',
   pec_deck: 'Butterfly (pec deck)', leg_ext: 'Leg extension', leg_curl: 'Leg curl', presse: 'Presse à cuisses',
   hack: 'Hack squat', mollets_machine: 'Machine à mollets', roue: 'Roue abdominale',
 };
@@ -235,10 +235,14 @@ function checkRepriseEnd() {
 }
 function baseLoad(id) { const t = db.targets[id]; return t && t.load != null ? t.load : null; }
 function effLoad(id) { const b = baseLoad(id); return b == null ? null : round05(b * repriseFactor()); }
-function loadLabel(load, id) { if (isPdc(id)) return !load ? 'PDC' : `PDC +${load}`; return load == null ? '— kg' : `${load} kg`; }
+function loadLabel(load, id) {
+  const n = load == null || load === '' ? null : Number(load);
+  if (isPdc(id)) return !n ? 'PDC' : `PDC +${n}`;
+  return n == null || !isFinite(n) ? '— kg' : `${n} kg`;
+}
 function setsCount(it) { return repriseFactor() < 1 ? it.sets[0] : it.sets[1]; }
-function setsLabel(it) { return repriseFactor() < 1 ? String(it.sets[0]) : (it.sets[0] === it.sets[1] ? String(it.sets[0]) : `${it.sets[0]}–${it.sets[1]}`); }
-function repsLabel(it, id) { return (it.reps[0] === it.reps[1] ? String(it.reps[0]) : `${it.reps[0]}→${it.reps[1]}`) + unit(id); }
+function setsLabel(it) { const [a, b] = it.sets.map(Number); return repriseFactor() < 1 ? String(a) : (a === b ? String(a) : `${a}–${b}`); }
+function repsLabel(it, id) { const [a, b] = it.reps.map(Number); return (a === b ? String(a) : `${a}→${b}`) + unit(id); }
 function loadIncrement(id) {
   const e = exo(id);
   return (['quadri', 'ischio', 'fessiers'].includes(e.group) || ['hinge', 'squat'].includes(e.pattern)) ? db.step * 2 : db.step;
@@ -451,6 +455,64 @@ async function swapDialog(i) {
   await save(); rerenderInPlace();
 }
 
+
+/* ---------------- Assainissement des imports (fichiers non fiables) ---------------- */
+const str = (v, max = 200) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max);
+const num = (v, d = 0, min = 0, max = 1e4) => { const n = Number(v); return isFinite(n) ? Math.min(max, Math.max(min, n)) : d; };
+const idOk = v => typeof v === 'string' && /^[a-z0-9_~\-]{1,64}$/i.test(v);
+const pair = (v, min, max) => Array.isArray(v) && v.length === 2 ? [num(v[0], min, min, max), num(v[1], min, min, max)] : null;
+function sanitizeExercise(e) {
+  return { name: str(e.name, 80) || 'Exercice', group: GROUPS[e.group] ? e.group : 'abdos', pattern: str(e.pattern, 30),
+    req: Array.isArray(e.req) ? e.req.filter(r => EQUIPMENT[r]) : [], page: e.page == null ? null : num(e.page, null, 1, 999),
+    eq: e.eq === 'pdc' ? 'pdc' : 'charge', tips: str(e.tips, 400), unit: e.unit === 's' ? 's' : undefined, uni: !!e.uni,
+    alt: Array.isArray(e.alt) ? e.alt.filter(idOk) : [], img: 0 };
+}
+function sanitizeProgram(p) {
+  const out = { format: 'fonte-club-program', id: idOk(p.id) ? p.id : 'custom-' + uid(), name: str(p.name, 80) || 'Programme', desc: str(p.desc, 300),
+    rotation: [], sessions: {}, exercises: {} };
+  Object.entries(p.exercises || {}).forEach(([k, v]) => { if (idOk(k) && v && typeof v === 'object') out.exercises[k] = sanitizeExercise(v); });
+  Object.entries(p.sessions || {}).forEach(([sid, se]) => {
+    if (!idOk(sid) || sid.includes('~') || !se || !Array.isArray(se.exercises)) return;
+    const ex = se.exercises.slice(0, 30).map(it => ({ ex: str(it && it.ex, 64), sets: pair(it && it.sets, 1, 20), reps: pair(it && it.reps, 1, 600) }))
+      .filter(it => idOk(it.ex) && it.sets && it.reps);
+    if (ex.length) out.sessions[sid] = { name: str(se.name, 80) || sid, exercises: ex };
+  });
+  out.rotation = (Array.isArray(p.rotation) ? p.rotation : []).slice(0, 60).filter(r => r === 'rest' || out.sessions[r]);
+  if (!out.rotation.some(r => r !== 'rest')) out.rotation = [];
+  return out;
+}
+function sanitizeResult(r) {
+  r = r || {};
+  return { ex: idOk(r.ex) ? r.ex : 'inconnu', status: ['done', 'up', 'down', 'none'].includes(r.status) ? r.status : 'none',
+    load: r.load == null ? null : num(r.load, null, 0, 1000), reps: str(r.reps, 60), sets: num(r.sets, 0, 0, 20),
+    kind: r.kind === 'reps' || r.kind === 'load' ? r.kind : undefined };
+}
+function sanitizeDB(d) {
+  const o = DEFAULT_DB();
+  if (!d || typeof d !== 'object') return o;
+  if (idOk(d.programId)) o.programId = d.programId;
+  Object.entries(d.cursors || {}).forEach(([k, v]) => { o.cursors[str(k, 100)] = num(v, 0, 0, 1000); });
+  Object.entries(d.targets || {}).forEach(([k, v]) => { if (idOk(k) && v) o.targets[k] = { load: v.load == null ? null : num(v.load, null, 0, 1000) }; });
+  Object.entries(d.tips || {}).forEach(([k, v]) => { if (idOk(k)) o.tips[k] = str(v, 400); });
+  o.logs = (Array.isArray(d.logs) ? d.logs : []).slice(-5000).filter(l => l && /^\d{4}-\d\d-\d\d$/.test(l.day)).map(l => ({
+    id: idOk(l.id) ? l.id : uid(), day: l.day, at: num(l.at, 0, 0, 1e14), type: ['session', 'skip', 'rest'].includes(l.type) ? l.type : 'rest',
+    programId: str(l.programId, 64), sessionId: str(l.sessionId, 64), sessionName: str(l.sessionName, 120),
+    reprise: l.reprise == null ? null : num(l.reprise, null, 0, 1), results: (Array.isArray(l.results) ? l.results : []).slice(0, 40).map(sanitizeResult) }));
+  o.reprise = d.reprise && d.reprise.active && /^\d{4}-\d\d-\d\d$/.test(d.reprise.start) ? { active: true, start: d.reprise.start } : { active: false, start: null };
+  if ([2, 3, 4].includes(d.repriseWeeks)) o.repriseWeeks = d.repriseWeeks;
+  o.step = num(d.step, 1, 0.5, 10);
+  o.split = [0, 2, 3, 4].includes(d.split) ? d.split : 3;
+  o.lastExport = d.lastExport == null ? null : num(d.lastExport, null, 0, 1e14);
+  Object.values(d.customPrograms || {}).forEach(p => { if (p && typeof p === 'object') { const c = sanitizeProgram(p); if (c.rotation.length) o.customPrograms[c.id] = c; } });
+  Object.keys(EQUIPMENT).forEach(k => { if (d.equipment && typeof d.equipment[k] === 'boolean') o.equipment[k] = d.equipment[k]; });
+  o.equipSetup = !!d.equipSetup;
+  Object.entries(d.overrides || {}).forEach(([k, v]) => { if (idOk(k) && typeof v === 'boolean') o.overrides[k] = v; });
+  Object.entries(d.swaps || {}).forEach(([k, v]) => { if (typeof k === 'string' && k.length < 200 && idOk(v)) o.swaps[k] = v; });
+  o.current = null; // une séance en cours n'est jamais restaurée depuis un fichier
+  o.version = 3;
+  return o;
+}
+
 /* ---------------- Export / Import ---------------- */
 const blobToDataURL = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
 async function exportData(withPhotos) {
@@ -470,19 +532,26 @@ async function exportData(withPhotos) {
 }
 async function importFile(e) {
   const f = e.target.files && e.target.files[0]; if (!f) return;
+  if (f.size > 60 * 1024 * 1024) return alertDlg('Fichier trop gros (60 Mo max).');
   let data;
   try { data = JSON.parse(await f.text()); } catch (_) { return alertDlg('Fichier illisible (JSON invalide).'); }
+  if (!data || typeof data !== 'object') return alertDlg('Format non reconnu.');
   if (data && data.db && /-backup$/.test(data.format || '')) {
     if (!await confirmDlg('Restaurer la sauvegarde ?', `Sauvegarde du ${new Date(data.exportedAt).toLocaleString('fr-FR')} — ${data.db.logs?.length || 0} entrées. Remplace toutes les données actuelles.`, 'Restaurer', true)) return;
-    db = mergeDefaults(data.db);
+    db = sanitizeDB(mergeDefaults(data.db));
     await idb.clear('photos'); photoCache = {};
-    for (const [k, v] of Object.entries(data.photos || {})) await idb.set('photos', k, await (await fetch(v)).blob());
+    for (const [k, v] of Object.entries(data.photos || {})) {
+      // uniquement des images encodées dans le fichier : jamais d'URL externe
+      if (idOk(k) && typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v) && v.length < 8e6) await idb.set('photos', k, await (await fetch(v)).blob());
+    }
     planCache.clear(); await save(); location.hash = '#/'; render();
     return alertDlg('Sauvegarde restaurée.');
   }
   if (data.sessions && data.rotation) {
     const err = validateProgram(data); if (err) return alertDlg('Programme invalide : ' + h(err));
-    if (!data.id) data.id = 'custom-' + uid();
+    data = sanitizeProgram(data);
+    if (!data.rotation.length) return alertDlg('Programme invalide : aucune séance exploitable.');
+    if (BUILTIN[data.id]) data.id = 'custom-' + data.id;
     db.customPrograms[data.id] = data; planCache.clear();
     if (await confirmDlg('Programme importé', `<b>${h(data.name)}</b> ajouté. L'activer maintenant ?`, 'Activer')) db.programId = data.id;
     await save(); render(); return;
@@ -605,10 +674,11 @@ async function viewRun(i) {
         <span class="mut num" style="width:42px;text-align:right">${i + 1}/${n}</span></div>
       <div class="segs">${segs}</div>
     </div>
+    <div class="runbody">
     ${mediaBlock(id, url)}
     <div class="row" style="margin-top:16px;align-items:flex-start">
       <div class="grow"><h1 style="margin:0">${h(e.name)}</h1>
-        <div class="groups" style="margin-top:6px"><span data-muscle="${e.group}">${dot(e.group)}${h(g.label)}</span>${e.page ? `<span class="mut">${ic('book', 's')} p. ${h(e.page)}</span>` : ''}</div></div>
+        <div class="groups" style="margin-top:6px"><span data-muscle="${h(e.group)}">${dot(e.group)}${h(g.label)}</span>${e.page ? `<span class="mut">${ic('book', 's')} p. ${h(e.page)}</span>` : ''}${e.uni ? '<span class="tag">Unilatéral · par côté</span>' : ''}</div></div>
       <button class="btn-icon" data-act="swap" data-i="${i}" aria-label="Variante">${ic('swap', 's')}</button>
     </div>
     ${sub}${miss}
@@ -628,7 +698,7 @@ async function viewRun(i) {
     <div class="nav2">
       <button ${i === 0 ? 'disabled' : ''} data-go="${i - 1}">${ic('left', 's')} Préc.</button>
       ${i < n - 1 ? `<button data-go="${i + 1}">Passer ${ic('right', 's')}</button>` : `<button class="btn-primary" data-go="end">Terminer · ${done}/${n}</button>`}
-    </div>`;
+    </div></div>`;
 }
 
 function viewEnd() {
@@ -709,10 +779,10 @@ async function viewExo(id) {
       <p class="mut">${mn} → ${ys[ys.length - 1]} kg · max ${mx}</p>`;
   }
   const icn = { done: 'check', up: 'up', down: 'down' }, miss = missingEquip(id);
-  return `<p><a href="javascript:history.back()" class="row" style="display:inline-flex;gap:4px">${ic('left', 's')} Retour</a></p>
+  return `<p><a href="#/prog" data-act="back" class="row" style="display:inline-flex;gap:4px">${ic('left', 's')} Retour</a></p>
     ${mediaBlock(id, url)}
     <h1 style="margin-top:16px;margin-bottom:6px">${h(e.name)}</h1>
-    <div class="groups"><span data-muscle="${e.group}">${dot(e.group)}${h(g.label)}</span>${e.page ? `<span class="mut">${ic('book', 's')} p. ${e.page}</span>` : ''}</div>
+    <div class="groups"><span data-muscle="${h(e.group)}">${dot(e.group)}${h(g.label)}</span>${e.page ? `<span class="mut">${ic('book', 's')} p. ${h(e.page)}</span>` : ''}${e.uni ? '<span class="tag">Unilatéral</span>' : ''}</div>
     ${tipsHtml(id, e)}
     <div class="card switch"><span>Disponible<br><span class="mut">${(e.req || []).length ? h(e.req.map(r => EQUIPMENT[r] || r).join(' · ')) : 'Sans matériel'}${miss.length ? ' — manque : ' + h(miss.map(k => EQUIPMENT[k]).join(', ')) : ''}</span></span>
       <input type="checkbox" data-act="avail" data-id="${h(id)}" ${available(id) ? 'checked' : ''}></div>
@@ -792,7 +862,7 @@ function viewHist() {
       <span class="mut">${nDone}/${l.results.length} exercices${nUp ? ` · ${nUp} progrès` : ''}${l.reprise ? ` · reprise ${Math.round(l.reprise * 100)} %` : ''}</span></span>
       <span class="mut">${fmtDay(l.day)}</span><span class="chev">${ic('chev', 's')}</span></summary>
       <div style="margin-top:8px">${l.results.map(r => `<div class="res"><span class="k"><span style="color:${icn[r.status][1]}">${ic(icn[r.status][0], 's')}</span>${h(exo(r.ex).name)}</span><span class="mut">${r.status === 'none' ? '—' : loadLabel(r.load, r.ex)}${r.reps ? ' · ' + h(r.reps) : ''}</span></div>`).join('')}</div>
-      <div style="text-align:right"><button class="btn-small btn-danger" data-act="dellog" data-id="${l.id}">${ic('trash', 's')} Supprimer</button></div>
+      <div style="text-align:right"><button class="btn-small btn-danger" data-act="dellog" data-id="${h(l.id)}">${ic('trash', 's')} Supprimer</button></div>
     </details>`;
   }).join('');
   return `<h1>Historique</h1>
@@ -928,8 +998,16 @@ async function render() {
   else if (route === 'hist') html = viewHist();
   else if (route === 'settings') html = await viewSettings();
   else html = viewHome();
-  const y = window.scrollY;
-  $('#app').innerHTML = html;
+  const y = window.scrollY, app = $('#app');
+  app.innerHTML = html;
+  // Animations : glissement entre exercices, apparition douce entre écrans
+  const idx = route === 'run' ? (parseInt(arg, 10) || 0) : null;
+  if (!render.keep) {
+    let cls = 'v-enter';
+    if (idx != null && render.lastIdx != null && render.lastRoute === 'run' && idx !== render.lastIdx) cls = idx > render.lastIdx ? 'slide-l' : 'slide-r';
+    app.classList.remove('v-enter', 'slide-l', 'slide-r'); void app.offsetWidth; app.classList.add(cls);
+  }
+  render.lastRoute = route; render.lastIdx = idx;
   renderTabs({ prog: 'prog', progs: 'prog', exo: 'prog', hist: 'hist', settings: 'settings', exos: 'settings' }[route] || 'home');
   if (render.keep) { window.scrollTo(0, y); render.keep = false; } else window.scrollTo(0, 0);
 }
@@ -952,6 +1030,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'swap') swapDialog(Number(el.dataset.i));
   else if (a === 'applysug') { db.targets[el.dataset.id] = { load: Number(el.dataset.l) }; await save(); vib(30); rerenderInPlace(); }
   else if (a === 'leave') location.hash = '#/';
+  else if (a === 'back') { ev.preventDefault(); history.length > 1 ? history.back() : (location.hash = '#/prog'); }
   else if (a === 'finish') finishSession();
   else if (a === 'cancel') { if (await confirmDlg('Annuler la séance ?', 'Rien ne sera enregistré dans l\'historique.', 'Annuler la séance', true)) { db.current = null; await save(); location.hash = '#/'; } }
   else if (a === 'photo') photoMenu(el.dataset.id);
@@ -1012,6 +1091,23 @@ $('#file-photo-cam').addEventListener('change', onPhotoFile);
 $('#file-photo-gal').addEventListener('change', onPhotoFile);
 $('#file-import').addEventListener('change', importFile);
 window.addEventListener('hashchange', render);
+// Balayage gauche / droite entre les exercices pendant la séance
+let touch0 = null;
+document.addEventListener('touchstart', e => {
+  if (!document.body.classList.contains('run') || $('#dlg').open || e.touches.length !== 1) { touch0 = null; return; }
+  touch0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!touch0) return;
+  const dx = e.changedTouches[0].clientX - touch0.x, dy = e.changedTouches[0].clientY - touch0.y, dt = Date.now() - touch0.t;
+  touch0 = null;
+  if (Math.abs(dx) < 70 || Math.abs(dy) > 60 || dt > 600) return;
+  const [, route, arg] = (location.hash || '').split('/');
+  if (route !== 'run' || !db.current) return;
+  const i = parseInt(arg, 10) || 0, n = curItems().length;
+  if (dx < 0) location.hash = i + 1 < n ? `#/run/${i + 1}` : '#/end';
+  else if (i > 0) location.hash = `#/run/${i - 1}`;
+}, { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (swReg) swReg.update().catch(() => {});
@@ -1040,8 +1136,9 @@ async function boot() {
   let saved = await idb.get('kv', 'db');
   if (!saved) saved = await migrateLegacy();
   if (saved) {
-    db = mergeDefaults(saved);
-    if (db.current && !allPrograms()[db.current.programId]) db.current = null;
+    const cur = saved.current;
+    db = sanitizeDB(mergeDefaults(saved));
+    if (cur && allPrograms()[cur.programId]) db.current = cur;  // la séance locale en cours est conservée
     if (db.current && db.current.split == null) db.current.split = 0;
   } else { try { navigator.storage?.persist?.(); } catch (_) {} }
   await save();

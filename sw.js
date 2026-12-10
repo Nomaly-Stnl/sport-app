@@ -1,11 +1,11 @@
 /* Service worker Fonte Club : hors ligne + mise à jour à la demande.
    ⚠️ À CHAQUE MISE À JOUR DU CODE : incrémenter VERSION (sinon le téléphone ne voit rien). */
-const VERSION = '4';
+const VERSION = '5';
 const CACHE = 'fonte-club-' + VERSION;
 const IMG_CACHE = 'fonte-club-img-2';   // illustrations : cache permanent, rempli au fil de l'eau
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
-  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+  'icons/icon-v2.svg', 'icons/icon-v2-192.png', 'icons/icon-v2-512.png',
   'programs/index.json', 'programs/exercises.json',
   'programs/delavier-5j.json', 'programs/haut-bas-4j.json', 'programs/ppl.json',
   'programs/full-3j.json', 'programs/express-2j.json',

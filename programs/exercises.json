@@ -95,11 +95,27 @@
   "group": "pecs",
   "pattern": "fly",
   "req": [
-   "poulie_haute"
+   "poulie_double"
   ],
   "page": 188,
   "tips": "Bras légèrement fléchis et fixes, ramener les mains devant le bas des pecs.",
   "eq": "charge",
+  "img": 2,
+  "alt": [
+   "ecarte_poulie_uni"
+  ]
+ },
+ "ecarte_poulie_uni": {
+  "name": "Écarté unilatéral poulie",
+  "group": "pecs",
+  "pattern": "fly",
+  "req": [
+   "poulie_haute"
+  ],
+  "page": null,
+  "tips": "Un bras à la fois, poulie à hauteur d'épaule. Ramener la main devant le sternum, coude légèrement fléchi.",
+  "eq": "charge",
+  "uni": true,
   "img": 2
  },
  "pec_deck": {
@@ -112,7 +128,10 @@
   "page": null,
   "tips": "Coudes à hauteur d'épaules, serrer 1 s au centre.",
   "eq": "charge",
-  "img": 2
+  "img": 2,
+  "alt": [
+   "ecarte_poulie_uni"
+  ]
  },
  "ecarte_allonge": {
   "name": "Écartés allongé",
@@ -202,7 +221,8 @@
   "page": null,
   "tips": "Main et genou sur le banc, tirer le coude vers la hanche.",
   "eq": "charge",
-  "img": 2
+  "img": 2,
+  "uni": true
  },
  "rowing_inverse": {
   "name": "Rowing inversé (australien)",
@@ -334,7 +354,8 @@
   "page": null,
   "tips": "Un bras à la fois, câble devant le corps, tension continue.",
   "eq": "charge",
-  "img": 2
+  "img": 2,
+  "uni": true
  },
  "elev_lat_penche": {
   "name": "Élévations latérales penché en avant",
@@ -444,7 +465,8 @@
   "page": null,
   "tips": "Assis, coude calé contre l'intérieur de la cuisse, montée lente.",
   "eq": "charge",
-  "img": 2
+  "img": 2,
+  "uni": true
  },
  "dev_couche_serre": {
   "name": "Développé couché serré",
@@ -531,7 +553,8 @@
   "page": null,
   "tips": "Buste penché, bras collé au corps, tendre l'avant-bras vers l'arrière.",
   "eq": "charge",
-  "img": 2
+  "img": 2,
+  "uni": true
  },
  "reverse_curl": {
   "name": "Reverse curls",
@@ -771,7 +794,8 @@
   "page": null,
   "tips": "Pied arrière sur le banc, descendre à la verticale. Brûle, mais très efficace.",
   "eq": "charge",
-  "img": 2
+  "img": 2,
+  "uni": true
  },
  "leg_ext": {
   "name": "Leg extensions",
@@ -886,7 +910,8 @@
   "page": null,
   "tips": "Jambe tendue vers l'arrière, sans cambrer.",
   "eq": "charge",
-  "img": 2
+  "img": 2,
+  "uni": true
  },
  "chameau": {
   "name": "Mollets « chameau »",

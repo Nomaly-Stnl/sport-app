@@ -213,3 +213,28 @@ input[type=checkbox]:checked::after { transform: translateX(18px); }
   backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); box-shadow: 0 20px 60px rgba(0, 0, 0, .6); pointer-events: none; }
 .bodypop[hidden] { display: none; }
 .bodymap { width: 100%; display: block; }
+
+/* Animations (désactivées si l'utilisateur préfère réduire les mouvements) */
+@media (prefers-reduced-motion: no-preference) {
+  main.v-enter > * { animation: fadeUp .38s cubic-bezier(.2, .8, .2, 1) both; }
+  main.v-enter > *:nth-child(2) { animation-delay: .03s; } main.v-enter > *:nth-child(3) { animation-delay: .06s; }
+  main.v-enter > *:nth-child(4) { animation-delay: .09s; } main.v-enter > *:nth-child(5) { animation-delay: .12s; }
+  main.v-enter > *:nth-child(n+6) { animation-delay: .15s; }
+  main.slide-l .runbody { animation: slideL .32s cubic-bezier(.2, .8, .2, 1) both; }
+  main.slide-r .runbody { animation: slideR .32s cubic-bezier(.2, .8, .2, 1) both; }
+  dialog[open] { animation: pop .22s cubic-bezier(.2, .9, .3, 1.2) both; }
+  .bodypop:not([hidden]) { animation: popc .18s ease-out both; }
+  #update:not([hidden]) { animation: drop .4s cubic-bezier(.2, .9, .3, 1.2) both; }
+  .segs a { transition: background .3s, box-shadow .3s; }
+  .week i.t { animation: pulse 2.4s ease-in-out infinite; }
+  #tabs a { transition: background .2s, color .2s; }
+  .chev { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+  details[open] > :not(summary) { animation: fadeUp .25s ease-out both; }
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes slideL { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes slideR { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes popc { from { opacity: 0; transform: translate(-50%, -55%) scale(.94); } to { opacity: 1; transform: translate(-50%, -55%); } }
+@keyframes drop { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(125, 211, 176, .35); } 50% { box-shadow: 0 0 0 6px rgba(125, 211, 176, 0); } }
