@@ -1,0 +1,450 @@
+{
+  "id": "delavier-5j",
+  "name": "Delavier – Avancé 5 jours",
+  "desc": "Ton programme du livre. 5 séances + 2 repos sur 7 jours.",
+  "rotation": [
+    "j1",
+    "j2",
+    "j3",
+    "rest",
+    "j5",
+    "j6",
+    "rest"
+  ],
+  "sessions": {
+    "j1": {
+      "name": "Pecs · Dos · Avant-bras · Abdos",
+      "exercises": [
+        {
+          "ex": "dev_couche",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            6
+          ]
+        },
+        {
+          "ex": "dips",
+          "sets": [
+            3,
+            4
+          ],
+          "reps": [
+            12,
+            6
+          ]
+        },
+        {
+          "ex": "cross_over",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            20,
+            15
+          ]
+        },
+        {
+          "ex": "tractions",
+          "sets": [
+            5,
+            5
+          ],
+          "reps": [
+            12,
+            6
+          ]
+        },
+        {
+          "ex": "rowing",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "reverse_curl",
+          "sets": [
+            3,
+            4
+          ],
+          "reps": [
+            20,
+            12
+          ]
+        },
+        {
+          "ex": "crunch_lat",
+          "sets": [
+            4,
+            5
+          ],
+          "reps": [
+            25,
+            20
+          ]
+        }
+      ]
+    },
+    "j2": {
+      "name": "Jambes",
+      "exercises": [
+        {
+          "ex": "hack_squat",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "presse",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "leg_ext",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            12,
+            12
+          ]
+        },
+        {
+          "ex": "leg_curl_assis",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "leg_curl_allonge",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "chameau",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            20,
+            12
+          ]
+        }
+      ]
+    },
+    "j3": {
+      "name": "Épaules · Biceps · Triceps",
+      "exercises": [
+        {
+          "ex": "dev_nuque",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "elev_lat",
+          "sets": [
+            4,
+            5
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
+          "ex": "elev_lat_penche",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            15,
+            12
+          ]
+        },
+        {
+          "ex": "curl",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            6
+          ]
+        },
+        {
+          "ex": "curl_incline",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "dev_couche_serre",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "ext_allonge",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        }
+      ]
+    },
+    "j5": {
+      "name": "Dos · Pecs · Abdos",
+      "exercises": [
+        {
+          "ex": "souleve_terre",
+          "sets": [
+            4,
+            6
+          ],
+          "reps": [
+            12,
+            6
+          ]
+        },
+        {
+          "ex": "rowing",
+          "sets": [
+            4,
+            5
+          ],
+          "reps": [
+            10,
+            8
+          ]
+        },
+        {
+          "ex": "tractions",
+          "sets": [
+            5,
+            6
+          ],
+          "reps": [
+            8,
+            6
+          ]
+        },
+        {
+          "ex": "dev_incline",
+          "sets": [
+            4,
+            6
+          ],
+          "reps": [
+            12,
+            6
+          ]
+        },
+        {
+          "ex": "ecarte_allonge",
+          "sets": [
+            3,
+            4
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
+          "ex": "dips",
+          "sets": [
+            3,
+            4
+          ],
+          "reps": [
+            12,
+            6
+          ]
+        },
+        {
+          "ex": "crunch",
+          "sets": [
+            5,
+            6
+          ],
+          "reps": [
+            20,
+            10
+          ]
+        },
+        {
+          "ex": "rotation_lat",
+          "sets": [
+            2,
+            4
+          ],
+          "reps": [
+            25,
+            20
+          ]
+        }
+      ]
+    },
+    "j6": {
+      "name": "Épaules · Bras · Abdos",
+      "exercises": [
+        {
+          "ex": "elev_lat",
+          "sets": [
+            4,
+            5
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
+          "ex": "elev_lat_penche",
+          "sets": [
+            4,
+            5
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "curl",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "curl_incline",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            15,
+            12
+          ]
+        },
+        {
+          "ex": "hammer_curl",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            20,
+            15
+          ]
+        },
+        {
+          "ex": "pushdown",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "ext_allonge",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "reverse_dips",
+          "sets": [
+            3,
+            4
+          ],
+          "reps": [
+            20,
+            15
+          ]
+        },
+        {
+          "ex": "releve_jambes",
+          "sets": [
+            5,
+            6
+          ],
+          "reps": [
+            20,
+            10
+          ]
+        }
+      ]
+    }
+  },
+  "format": "haltere-ego-program",
+  "version": 1
+}

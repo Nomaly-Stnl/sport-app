@@ -1,0 +1,32 @@
+[
+  {
+    "id": "delavier-5j",
+    "file": "delavier-5j.json",
+    "name": "Delavier – Avancé 5 jours",
+    "desc": "Ton programme du livre. 5 séances + 2 repos sur 7 jours."
+  },
+  {
+    "id": "haut-bas-4j",
+    "file": "haut-bas-4j.json",
+    "name": "Haut / Bas – 4 jours",
+    "desc": "Chaque muscle 2×/semaine. Bon compromis volume / récupération."
+  },
+  {
+    "id": "ppl",
+    "file": "ppl.json",
+    "name": "Push / Pull / Legs",
+    "desc": "Pousser / Tirer / Jambes puis repos, en boucle (≈ 5 séances / semaine)."
+  },
+  {
+    "id": "full-3j",
+    "file": "full-3j.json",
+    "name": "Full body – 3 jours",
+    "desc": "Tout le corps à chaque séance. Idéal semaines chargées ou reprise."
+  },
+  {
+    "id": "express-2j",
+    "file": "express-2j.json",
+    "name": "Express – 2 jours",
+    "desc": "Maintien minimum quand la vie déborde. 2 séances de ~40 min."
+  }
+]

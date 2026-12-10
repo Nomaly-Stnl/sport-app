@@ -1,0 +1,275 @@
+{
+  "id": "full-3j",
+  "name": "Full body – 3 jours",
+  "desc": "Tout le corps à chaque séance. Idéal semaines chargées ou reprise.",
+  "rotation": [
+    "fa",
+    "rest",
+    "fb",
+    "rest",
+    "fc",
+    "rest",
+    "rest"
+  ],
+  "sessions": {
+    "fa": {
+      "name": "Full body A",
+      "exercises": [
+        {
+          "ex": "dev_couche",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "tractions",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "hack_squat",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "elev_lat",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
+          "ex": "curl",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "pushdown",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "crunch",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            20,
+            15
+          ]
+        }
+      ]
+    },
+    "fb": {
+      "name": "Full body B",
+      "exercises": [
+        {
+          "ex": "souleve_terre",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "dev_incline",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "rowing",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "presse",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "leg_curl_allonge",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "ext_allonge",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "releve_jambes",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        }
+      ]
+    },
+    "fc": {
+      "name": "Full body C",
+      "exercises": [
+        {
+          "ex": "dips",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "tractions",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "leg_ext",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            12
+          ]
+        },
+        {
+          "ex": "leg_curl_assis",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
+          "ex": "dev_nuque",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "hammer_curl",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            12
+          ]
+        },
+        {
+          "ex": "chameau",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            20,
+            12
+          ]
+        },
+        {
+          "ex": "crunch_lat",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            25,
+            20
+          ]
+        }
+      ]
+    }
+  },
+  "format": "haltere-ego-program",
+  "version": 1
+}

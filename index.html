@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16161a">
+  <title>Haltère Ego</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app"><p class="loading">Chargement…</p></main>
+
+  <nav id="tabs">
+    <a href="#/" data-tab="home"><span>🏠</span>Aujourd'hui</a>
+    <a href="#/prog" data-tab="prog"><span>📋</span>Programme</a>
+    <a href="#/hist" data-tab="hist"><span>📈</span>Historique</a>
+    <a href="#/settings" data-tab="settings"><span>⚙️</span>Réglages</a>
+  </nav>
+
+  <dialog id="dlg"><form method="dialog" id="dlg-body"></form></dialog>
+  <input type="file" id="file-photo-cam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="file-photo-gal" accept="image/*" hidden>
+  <input type="file" id="file-import" accept=".json,application/json,text/plain" hidden>
+
+  <script src="app.js"></script>
+</body>
+</html>

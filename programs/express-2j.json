@@ -1,0 +1,149 @@
+{
+  "id": "express-2j",
+  "name": "Express – 2 jours",
+  "desc": "Maintien minimum quand la vie déborde. 2 séances de ~40 min.",
+  "rotation": [
+    "xa",
+    "rest",
+    "rest",
+    "xb",
+    "rest",
+    "rest",
+    "rest"
+  ],
+  "sessions": {
+    "xa": {
+      "name": "Express A",
+      "exercises": [
+        {
+          "ex": "dev_couche",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            10,
+            8
+          ]
+        },
+        {
+          "ex": "tractions",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "hack_squat",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "elev_lat",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
+          "ex": "crunch",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            20,
+            15
+          ]
+        }
+      ]
+    },
+    "xb": {
+      "name": "Express B",
+      "exercises": [
+        {
+          "ex": "souleve_terre",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "dips",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "rowing",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "presse",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "curl",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "pushdown",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        }
+      ]
+    }
+  },
+  "format": "haltere-ego-program",
+  "version": 1
+}

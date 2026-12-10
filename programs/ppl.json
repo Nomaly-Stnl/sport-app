@@ -1,0 +1,250 @@
+{
+  "id": "ppl",
+  "name": "Push / Pull / Legs",
+  "desc": "Pousser / Tirer / Jambes puis repos, en boucle (≈ 5 séances / semaine).",
+  "rotation": [
+    "push",
+    "pull",
+    "legs",
+    "rest"
+  ],
+  "sessions": {
+    "push": {
+      "name": "Push (pecs · épaules · triceps)",
+      "exercises": [
+        {
+          "ex": "dev_couche",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "dev_incline",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "dips",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "elev_lat",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
+          "ex": "pushdown",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "ext_allonge",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        }
+      ]
+    },
+    "pull": {
+      "name": "Pull (dos · biceps)",
+      "exercises": [
+        {
+          "ex": "souleve_terre",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "tractions",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "rowing",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "elev_lat_penche",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            12
+          ]
+        },
+        {
+          "ex": "curl",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "hammer_curl",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            15,
+            12
+          ]
+        },
+        {
+          "ex": "reverse_curl",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            20,
+            12
+          ]
+        }
+      ]
+    },
+    "legs": {
+      "name": "Legs (jambes · abdos)",
+      "exercises": [
+        {
+          "ex": "hack_squat",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "presse",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "leg_ext",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            15,
+            12
+          ]
+        },
+        {
+          "ex": "leg_curl_assis",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "leg_curl_allonge",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "chameau",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            20,
+            12
+          ]
+        },
+        {
+          "ex": "releve_jambes",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        }
+      ]
+    }
+  },
+  "format": "haltere-ego-program",
+  "version": 1
+}
