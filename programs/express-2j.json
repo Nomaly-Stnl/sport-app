@@ -16,6 +16,17 @@
       "name": "Express A",
       "exercises": [
         {
+          "ex": "squat_barre",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
           "ex": "dev_couche",
           "sets": [
             3,
@@ -38,36 +49,25 @@
           ]
         },
         {
-          "ex": "hack_squat",
-          "sets": [
-            3,
-            3
-          ],
-          "reps": [
-            12,
-            8
-          ]
-        },
-        {
           "ex": "elev_lat",
           "sets": [
             3,
             3
           ],
           "reps": [
-            12,
-            10
+            15,
+            12
           ]
         },
         {
-          "ex": "crunch",
+          "ex": "gainage",
           "sets": [
-            3,
-            3
+            2,
+            2
           ],
           "reps": [
-            20,
-            15
+            45,
+            60
           ]
         }
       ]
@@ -82,8 +82,30 @@
             3
           ],
           "reps": [
+            8,
+            5
+          ]
+        },
+        {
+          "ex": "dev_militaire",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
             10,
-            6
+            8
+          ]
+        },
+        {
+          "ex": "rowing_haltere",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            10
           ]
         },
         {
@@ -98,28 +120,6 @@
           ]
         },
         {
-          "ex": "rowing",
-          "sets": [
-            3,
-            3
-          ],
-          "reps": [
-            12,
-            8
-          ]
-        },
-        {
-          "ex": "presse",
-          "sets": [
-            3,
-            3
-          ],
-          "reps": [
-            15,
-            10
-          ]
-        },
-        {
           "ex": "curl",
           "sets": [
             2,
@@ -131,7 +131,7 @@
           ]
         },
         {
-          "ex": "pushdown",
+          "ex": "releve_jambes",
           "sets": [
             2,
             2
@@ -144,6 +144,6 @@
       ]
     }
   },
-  "format": "haltere-ego-program",
+  "format": "fonte-club-program",
   "version": 1
 }

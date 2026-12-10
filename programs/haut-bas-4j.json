@@ -1,7 +1,7 @@
 {
   "id": "haut-bas-4j",
   "name": "Haut / Bas – 4 jours",
-  "desc": "Chaque muscle 2×/semaine. Bon compromis volume / récupération.",
+  "desc": "Chaque muscle 2×/semaine : une séance force, une séance volume. Le meilleur rapport progrès / temps.",
   "rotation": [
     "h1",
     "b1",
@@ -22,30 +22,30 @@
             4
           ],
           "reps": [
-            10,
+            8,
             6
           ]
         },
         {
-          "ex": "rowing",
+          "ex": "rowing_barre",
           "sets": [
             4,
             4
           ],
           "reps": [
-            12,
+            10,
             8
           ]
         },
         {
-          "ex": "dev_nuque",
+          "ex": "dev_militaire",
           "sets": [
             3,
             3
           ],
           "reps": [
-            12,
-            8
+            10,
+            6
           ]
         },
         {
@@ -78,7 +78,18 @@
           ],
           "reps": [
             10,
-            6
+            8
+          ]
+        },
+        {
+          "ex": "face_pull",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            12
           ]
         }
       ]
@@ -87,24 +98,24 @@
       "name": "Bas A (force)",
       "exercises": [
         {
-          "ex": "hack_squat",
+          "ex": "squat_barre",
           "sets": [
             4,
             4
           ],
           "reps": [
-            12,
-            8
+            8,
+            6
           ]
         },
         {
-          "ex": "leg_curl_assis",
+          "ex": "sdt_roumain",
           "sets": [
-            4,
-            4
+            3,
+            3
           ],
           "reps": [
-            12,
+            10,
             8
           ]
         },
@@ -120,25 +131,36 @@
           ]
         },
         {
-          "ex": "chameau",
+          "ex": "leg_curl_assis",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
+          "ex": "mollets_debout",
           "sets": [
             4,
             4
           ],
           "reps": [
-            20,
+            15,
             12
           ]
         },
         {
-          "ex": "crunch",
+          "ex": "gainage",
           "sets": [
-            4,
-            4
+            3,
+            3
           ],
           "reps": [
-            20,
-            10
+            45,
+            60
           ]
         }
       ]
@@ -147,7 +169,7 @@
       "name": "Haut B (volume)",
       "exercises": [
         {
-          "ex": "dev_incline",
+          "ex": "dev_incline_halteres",
           "sets": [
             4,
             4
@@ -158,14 +180,14 @@
           ]
         },
         {
-          "ex": "tractions",
+          "ex": "tirage_poulie_haute",
           "sets": [
             4,
             4
           ],
           "reps": [
-            10,
-            6
+            12,
+            10
           ]
         },
         {
@@ -180,14 +202,25 @@
           ]
         },
         {
+          "ex": "rowing_haltere",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
           "ex": "elev_lat",
           "sets": [
             4,
             4
           ],
           "reps": [
-            12,
-            10
+            15,
+            12
           ]
         },
         {
@@ -208,8 +241,8 @@
             3
           ],
           "reps": [
-            15,
-            12
+            12,
+            10
           ]
         },
         {
@@ -229,24 +262,35 @@
       "name": "Bas B (volume)",
       "exercises": [
         {
-          "ex": "souleve_terre",
+          "ex": "hack_squat",
           "sets": [
             4,
             4
           ],
           "reps": [
-            10,
-            6
+            12,
+            8
           ]
         },
         {
-          "ex": "presse",
+          "ex": "hip_thrust",
           "sets": [
             4,
             4
           ],
           "reps": [
-            15,
+            12,
+            8
+          ]
+        },
+        {
+          "ex": "fentes",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
             10
           ]
         },
@@ -275,8 +319,8 @@
         {
           "ex": "chameau",
           "sets": [
-            3,
-            3
+            4,
+            4
           ],
           "reps": [
             20,
@@ -286,8 +330,8 @@
         {
           "ex": "releve_jambes",
           "sets": [
-            4,
-            4
+            3,
+            3
           ],
           "reps": [
             15,
@@ -297,6 +341,6 @@
       ]
     }
   },
-  "format": "haltere-ego-program",
+  "format": "fonte-club-program",
   "version": 1
 }

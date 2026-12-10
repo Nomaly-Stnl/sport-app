@@ -24,7 +24,7 @@
           ]
         },
         {
-          "ex": "dev_incline",
+          "ex": "dev_incline_halteres",
           "sets": [
             3,
             3
@@ -32,6 +32,28 @@
           "reps": [
             12,
             8
+          ]
+        },
+        {
+          "ex": "dev_militaire",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            10,
+            8
+          ]
+        },
+        {
+          "ex": "elev_lat",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            15,
+            12
           ]
         },
         {
@@ -46,17 +68,6 @@
           ]
         },
         {
-          "ex": "elev_lat",
-          "sets": [
-            4,
-            4
-          ],
-          "reps": [
-            12,
-            10
-          ]
-        },
-        {
           "ex": "pushdown",
           "sets": [
             3,
@@ -68,14 +79,14 @@
           ]
         },
         {
-          "ex": "ext_allonge",
+          "ex": "ext_nuque_haltere",
           "sets": [
-            3,
-            3
+            2,
+            2
           ],
           "reps": [
             12,
-            8
+            10
           ]
         }
       ]
@@ -90,8 +101,8 @@
             3
           ],
           "reps": [
-            10,
-            6
+            8,
+            5
           ]
         },
         {
@@ -108,8 +119,8 @@
         {
           "ex": "rowing",
           "sets": [
-            4,
-            4
+            3,
+            3
           ],
           "reps": [
             12,
@@ -117,7 +128,18 @@
           ]
         },
         {
-          "ex": "elev_lat_penche",
+          "ex": "tirage_bras_tendus",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            15,
+            12
+          ]
+        },
+        {
+          "ex": "face_pull",
           "sets": [
             3,
             3
@@ -139,25 +161,25 @@
           ]
         },
         {
+          "ex": "curl_incline",
+          "sets": [
+            2,
+            2
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
           "ex": "hammer_curl",
           "sets": [
             2,
             2
           ],
           "reps": [
-            15,
-            12
-          ]
-        },
-        {
-          "ex": "reverse_curl",
-          "sets": [
-            2,
-            2
-          ],
-          "reps": [
-            20,
-            12
+            12,
+            10
           ]
         }
       ]
@@ -166,13 +188,24 @@
       "name": "Legs (jambes · abdos)",
       "exercises": [
         {
-          "ex": "hack_squat",
+          "ex": "squat_barre",
           "sets": [
             4,
             4
           ],
           "reps": [
-            12,
+            10,
+            6
+          ]
+        },
+        {
+          "ex": "sdt_roumain",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            10,
             8
           ]
         },
@@ -210,41 +243,41 @@
           ]
         },
         {
-          "ex": "leg_curl_allonge",
-          "sets": [
-            2,
-            2
-          ],
-          "reps": [
-            15,
-            10
-          ]
-        },
-        {
-          "ex": "chameau",
+          "ex": "mollets_debout",
           "sets": [
             4,
             4
           ],
           "reps": [
-            20,
+            15,
             12
           ]
         },
         {
-          "ex": "releve_jambes",
+          "ex": "crunch_poulie",
           "sets": [
             3,
             3
           ],
           "reps": [
             15,
-            10
+            12
+          ]
+        },
+        {
+          "ex": "gainage",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            45,
+            60
           ]
         }
       ]
     }
   },
-  "format": "haltere-ego-program",
+  "format": "fonte-club-program",
   "version": 1
 }

@@ -1,31 +1,39 @@
-# Haltère Ego 🏋️
+# Fonte Club 🏋️
 
 PWA de suivi muscu perso : séance du jour, image de l'exercice, objectif (séries × reps @ charge), validation en 1 tap (⬇️ Moins / ✅ Fait / ⬆️ Amélioré).
-100 % locale (IndexedDB), fonctionne hors ligne, installable depuis Chrome Android.
+100 % locale (IndexedDB), hors ligne, installable depuis Chrome Android.
 
 ## Fonctionnement
 
-- **Cycle de séances en boucle** : la séance non faite reste en attente. Les jours de repos passent automatiquement avec le calendrier, mais les séances **ne sont jamais sautées automatiquement** (anti-skip du leg day). Sauter = action explicite, comptée 🐔.
-- **Charges** : une charge de base par exercice, partagée entre tous les programmes. « Amélioré » = nouvelle base.
+- **Cycle de séances en boucle** : une séance non faite reste en attente. Les repos passent automatiquement avec le calendrier, les séances **jamais** (anti-skip du leg day). Sauter = action explicite, comptée 🐔.
+- **Matériel** : Réglages → Mon matériel (+ réglage exercice par exercice). Un exercice impossible est remplacé automatiquement par une variante (même mouvement → même muscle). Bouton 🔁 Variante pendant la séance pour choisir soi-même (mémorisé).
+- **Double progression** : d'abord les reps (⬆️ → « Plus de reps »), puis la charge. Après 2 séances validées à la même charge, l'app propose +charge (×2 pour jambes / soulevé de terre).
 - **Mode reprise** : charges à 60 → 70 → 80 → 90 % sur 4 semaines, puis retour auto à 100 %.
-- **Photos** : bouton 📷 sur chaque exercice (photo de la planche du livre). Stockées compressées sur le téléphone.
+- **Photos** : bouton 📷 sur chaque exercice. Stockées compressées sur le téléphone.
 - **Sauvegarde** : Réglages → Exporter (partage Android : WhatsApp, NAS, Drive…). Import = restauration ou nouveau programme.
+- **Mises à jour** : bandeau « Nouvelle version — Actualiser » quand une nouvelle version est publiée.
 
 ## Structure
 
 ```
 index.html  style.css  app.js     app (vanilla JS, aucune dépendance)
-sw.js                             cache hors ligne (incrémenter CACHE à chaque mise à jour)
+sw.js                             cache hors ligne + détection des mises à jour
 manifest.webmanifest  icons/      installation PWA
-programs/exercises.json           catalogue d'exercices (nom, groupe, page du livre, conseils)
+programs/exercises.json           catalogue (77 exercices : groupe, mouvement, matériel requis, page du livre, conseils)
 programs/*.json                   programmes intégrés + index.json
 ```
+
+## Publier une mise à jour
+
+1. Modifier le code.
+2. **Incrémenter `VERSION` dans `sw.js`** (sinon les téléphones ne voient pas la mise à jour).
+3. Commit + push. À la prochaine ouverture, l'app affiche le bandeau « Actualiser ».
 
 ## Format d'un programme (import)
 
 ```json
 {
-  "format": "haltere-ego-program",
+  "format": "fonte-club-program",
   "id": "mon-programme",
   "name": "Nom affiché",
   "desc": "Description courte",
@@ -33,17 +41,17 @@ programs/*.json                   programmes intégrés + index.json
   "sessions": {
     "a": { "name": "Séance A", "exercises": [ { "ex": "dev_couche", "sets": [4, 4], "reps": [12, 6] } ] }
   },
-  "exercises": { "nouvel_exo": { "name": "…", "group": "pecs", "page": null, "eq": "halteres", "tips": "…" } }
+  "exercises": {
+    "nouvel_exo": { "name": "…", "group": "pecs", "pattern": "push_h", "req": ["halteres", "banc"], "page": null, "eq": "charge", "tips": "…" }
+  }
 }
 ```
 
-`sets` = [min, max] séries, `reps` = [début, fin] (pyramide 12→6). `eq: "pdc"` = poids du corps (la charge = lest).
-Groupes : pecs, dos, epaules, biceps, triceps, avantbras, abdos, quadri, ischio, mollets.
+- `sets` = [min, max] séries · `reps` = [début, fin] (pyramide 12→6) · `unit: "s"` = reps en secondes (gainage).
+- `eq: "pdc"` = poids du corps (la charge = lest).
+- `req` : barre, halteres, banc, banc_incl, rack, smith, barre_fixe, paralleles, poulie_haute, poulie_basse, pec_deck, leg_ext, leg_curl, presse, hack, mollets_machine, roue.
+- Groupes : pecs, dos, epaules, biceps, triceps, avantbras, abdos, quadri, ischio, fessiers, mollets.
 
 ## Déploiement (GitHub Pages)
 
 Settings → Pages → Branch `main` / root. Ouvrir l'URL dans Chrome Android → menu ⋮ → « Installer l'application ».
-
-## Mise à jour
-
-Modifier le code → incrémenter `CACHE` dans `sw.js` → push. L'app se met à jour au 2e lancement.

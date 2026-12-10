@@ -16,6 +16,17 @@
       "name": "Full body A",
       "exercises": [
         {
+          "ex": "squat_barre",
+          "sets": [
+            4,
+            4
+          ],
+          "reps": [
+            10,
+            6
+          ]
+        },
+        {
           "ex": "dev_couche",
           "sets": [
             4,
@@ -38,32 +49,21 @@
           ]
         },
         {
-          "ex": "hack_squat",
-          "sets": [
-            4,
-            4
-          ],
-          "reps": [
-            12,
-            8
-          ]
-        },
-        {
           "ex": "elev_lat",
           "sets": [
             3,
             3
           ],
           "reps": [
-            12,
-            10
+            15,
+            12
           ]
         },
         {
           "ex": "curl",
           "sets": [
-            3,
-            3
+            2,
+            2
           ],
           "reps": [
             12,
@@ -73,8 +73,8 @@
         {
           "ex": "pushdown",
           "sets": [
-            3,
-            3
+            2,
+            2
           ],
           "reps": [
             15,
@@ -82,14 +82,14 @@
           ]
         },
         {
-          "ex": "crunch",
+          "ex": "gainage",
           "sets": [
             3,
             3
           ],
           "reps": [
-            20,
-            15
+            30,
+            60
           ]
         }
       ]
@@ -100,19 +100,52 @@
         {
           "ex": "souleve_terre",
           "sets": [
-            4,
-            4
+            3,
+            3
+          ],
+          "reps": [
+            8,
+            5
+          ]
+        },
+        {
+          "ex": "dev_militaire",
+          "sets": [
+            3,
+            3
           ],
           "reps": [
             10,
-            6
+            8
           ]
         },
         {
-          "ex": "dev_incline",
+          "ex": "rowing_haltere",
           "sets": [
-            4,
-            4
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
+          "ex": "fentes",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            12,
+            10
+          ]
+        },
+        {
+          "ex": "dips",
+          "sets": [
+            3,
+            3
           ],
           "reps": [
             12,
@@ -120,47 +153,14 @@
           ]
         },
         {
-          "ex": "rowing",
-          "sets": [
-            4,
-            4
-          ],
-          "reps": [
-            12,
-            8
-          ]
-        },
-        {
-          "ex": "presse",
+          "ex": "face_pull",
           "sets": [
             3,
             3
           ],
           "reps": [
             15,
-            10
-          ]
-        },
-        {
-          "ex": "leg_curl_allonge",
-          "sets": [
-            3,
-            3
-          ],
-          "reps": [
-            15,
-            10
-          ]
-        },
-        {
-          "ex": "ext_allonge",
-          "sets": [
-            3,
-            3
-          ],
-          "reps": [
-            12,
-            8
+            12
           ]
         },
         {
@@ -180,7 +180,18 @@
       "name": "Full body C",
       "exercises": [
         {
-          "ex": "dips",
+          "ex": "presse",
+          "sets": [
+            3,
+            3
+          ],
+          "reps": [
+            15,
+            10
+          ]
+        },
+        {
+          "ex": "dev_incline_halteres",
           "sets": [
             3,
             3
@@ -191,25 +202,25 @@
           ]
         },
         {
-          "ex": "tractions",
+          "ex": "tirage_poulie_haute",
           "sets": [
             3,
             3
           ],
           "reps": [
-            10,
-            6
+            12,
+            10
           ]
         },
         {
-          "ex": "leg_ext",
+          "ex": "hip_thrust",
           "sets": [
             3,
             3
           ],
           "reps": [
-            15,
-            12
+            12,
+            10
           ]
         },
         {
@@ -224,18 +235,18 @@
           ]
         },
         {
-          "ex": "dev_nuque",
+          "ex": "hammer_curl",
           "sets": [
-            3,
-            3
+            2,
+            2
           ],
           "reps": [
             12,
-            8
+            10
           ]
         },
         {
-          "ex": "hammer_curl",
+          "ex": "mollets_debout",
           "sets": [
             3,
             3
@@ -246,30 +257,19 @@
           ]
         },
         {
-          "ex": "chameau",
+          "ex": "crunch",
           "sets": [
             3,
             3
           ],
           "reps": [
             20,
-            12
-          ]
-        },
-        {
-          "ex": "crunch_lat",
-          "sets": [
-            3,
-            3
-          ],
-          "reps": [
-            25,
-            20
+            15
           ]
         }
       ]
     }
   },
-  "format": "haltere-ego-program",
+  "format": "fonte-club-program",
   "version": 1
 }
