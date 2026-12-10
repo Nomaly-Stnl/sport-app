@@ -4,7 +4,8 @@
 const APP_NAME = 'Fonte Club';
 const APP_ID = 'fonte-club';
 const LEGACY_IDS = ['haltere-ego'];
-const REPRISE_STEPS = [0.6, 0.7, 0.8, 0.9];
+const REPRISE_PLANS = { 2: [0.7, 0.85], 3: [0.65, 0.8, 0.9], 4: [0.6, 0.7, 0.8, 0.9] };
+const repriseSteps = () => REPRISE_PLANS[db.repriseWeeks] || REPRISE_PLANS[3];
 const BACKUP_REMIND_DAYS = 14;
 const STREAK_FOR_LOAD_UP = 2;
 
@@ -116,6 +117,7 @@ const DEFAULT_DB = () => ({
   logs: [],
   current: null,
   reprise: { active: false, start: null },
+  repriseWeeks: 3,      // durée du mode reprise (2, 3 ou 4 semaines)
   step: 1,
   split: 3,             // séances courtes : nb max d'exercices par séance (0 = séances complètes)
   lastExport: null,
@@ -225,10 +227,10 @@ const groupsOfItems = items => [...new Set(items.map(e => exo(e.ex).group))];
 function repriseWeek() { return Math.floor(daysBetween(db.reprise.start, dayStr()) / 7); }
 function repriseFactor() {
   const r = db.reprise; if (!r.active || !r.start) return 1;
-  const w = repriseWeek(); return w >= REPRISE_STEPS.length ? 1 : REPRISE_STEPS[Math.max(0, w)];
+  const w = repriseWeek(); return w >= repriseSteps().length ? 1 : repriseSteps()[Math.max(0, w)];
 }
 function checkRepriseEnd() {
-  if (db.reprise.active && db.reprise.start && repriseWeek() >= REPRISE_STEPS.length) { db.reprise.active = false; return true; }
+  if (db.reprise.active && db.reprise.start && repriseWeek() >= repriseSteps().length) { db.reprise.active = false; return true; }
   return false;
 }
 function baseLoad(id) { const t = db.targets[id]; return t && t.load != null ? t.load : null; }
@@ -522,25 +524,26 @@ async function appVersion() {
 
 /* ---------------- Vues ---------------- */
 function weekStrip() {
-  const today = dayStr(); let out = '';
-  for (let i = 6; i >= 0; i--) {
-    const d = addDays(today, -i), ls = db.logs.filter(l => l.day === d);
-    const s = ls.filter(l => l.type === 'session').length, k = ls.some(l => l.type === 'skip');
-    const label = parseDay(d).toLocaleDateString('fr-FR', { weekday: 'narrow' });
-    out += `<div>${label}<i class="${s ? 's' : k ? 'k' : ''} ${d === today ? 't' : ''}">${s ? ic('check', 's') : k ? ic('x', 's') : ''}</i></div>`;
+  const today = dayStr(), mon = weekStart(today); let out = '';
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(mon, i), ls = db.logs.filter(l => l.day === d);
+    const s = ls.some(l => l.type === 'session'), k = ls.some(l => l.type === 'skip');
+    const label = parseDay(d).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '');
+    const cls = [s ? 's' : k ? 'k' : '', d === today ? 't' : '', d > today ? 'f' : ''].join(' ');
+    out += `<div class="${d === today ? 'today' : ''}">${label}<i class="${cls}">${s ? ic('check', 's') : k ? ic('x', 's') : parseDay(d).getDate()}</i></div>`;
   }
   return `<div class="week">${out}</div>`;
 }
 function banners() {
   let b = '';
   if (!db.equipSetup) b += `<a class="banner acc" href="#/settings">${ic('tool')}<span class="grow">Indique ton matériel pour adapter les programmes.</span>${ic('right', 's')}</a>`;
-  if (db.reprise.active) b += `<div class="banner acc">${ic('repeat')}<span class="grow"><b>Reprise</b> — semaine ${repriseWeek() + 1}/${REPRISE_STEPS.length}, charges à ${Math.round(repriseFactor() * 100)} %</span></div>`;
+  if (db.reprise.active) b += `<div class="banner acc">${ic('repeat')}<span class="grow"><b>Reprise</b> — semaine ${repriseWeek() + 1}/${repriseSteps().length}, charges à ${Math.round(repriseFactor() * 100)} %</span></div>`;
   const n = db.logs.filter(l => l.type === 'session').length, since = db.lastExport ? (Date.now() - db.lastExport) / 86400000 : Infinity;
   if (n >= 3 && since > BACKUP_REMIND_DAYS)
     b += `<a class="banner warn" href="#/settings">${ic('save')}<span class="grow">${db.lastExport ? `Dernière sauvegarde il y a ${Math.floor(since)} jours.` : 'Aucune sauvegarde pour l\'instant.'}</span>${ic('right', 's')}</a>`;
   return b;
 }
-const groupLine = items => `<div class="groups">${groupsOfItems(items).map(g => `<span>${dot(g)}${GROUPS[g]?.label}</span>`).join('')}</div>`;
+const groupLine = items => `<div class="groups">${groupsOfItems(items).map(g => `<span data-muscle="${g}">${dot(g)}${GROUPS[g]?.label}</span>`).join('')}</div>`;
 
 function viewHome() {
   const sid = stepAt(), tl = todayLog();
@@ -605,7 +608,7 @@ async function viewRun(i) {
     ${mediaBlock(id, url)}
     <div class="row" style="margin-top:16px;align-items:flex-start">
       <div class="grow"><h1 style="margin:0">${h(e.name)}</h1>
-        <div class="groups" style="margin-top:6px"><span>${dot(e.group)}${h(g.label)}</span>${e.page ? `<span class="mut">${ic('book', 's')} p. ${h(e.page)}</span>` : ''}</div></div>
+        <div class="groups" style="margin-top:6px"><span data-muscle="${e.group}">${dot(e.group)}${h(g.label)}</span>${e.page ? `<span class="mut">${ic('book', 's')} p. ${h(e.page)}</span>` : ''}</div></div>
       <button class="btn-icon" data-act="swap" data-i="${i}" aria-label="Variante">${ic('swap', 's')}</button>
     </div>
     ${sub}${miss}
@@ -648,6 +651,25 @@ function viewEnd() {
     </div>`;
 }
 
+
+function viewProgs() {
+  const all = allPrograms();
+  return `<p><a href="#/prog" class="row" style="display:inline-flex;gap:4px">${ic('left', 's')} Programme</a></p><h1>Changer de programme</h1>
+    <p class="mut">Ta progression (charges, historique) est conservée quel que soit le programme.</p>
+    ${Object.values(all).map(p => {
+      const nS = Object.keys(p.sessions).length, nR = p.rotation.filter(r => r === 'rest').length;
+      return `<div class="glass prog-opt ${p.id === db.programId ? 'on' : ''}" data-act="setprog" data-id="${h(p.id)}">
+        <div class="row between"><b style="font-weight:600">${h(p.name)}</b>${p.id === db.programId ? `<span class="tag">Actuel</span>` : db.customPrograms[p.id] ? '<span class="tag">importé</span>' : ''}</div>
+        <span class="mut">${h(p.desc || '')}</span>
+        <div class="mut" style="font-size:.78rem;margin-top:6px">${nS} séances${nR ? ` · ${nR} repos par cycle` : ''}</div>
+        ${db.customPrograms[p.id] && p.id !== db.programId ? `<button class="btn-small btn-danger" style="margin-top:8px" data-act="delprog" data-id="${h(p.id)}">Supprimer</button>` : ''}
+      </div>`;
+    }).join('')}
+    <h3>Sur mesure</h3>
+    <div class="card"><p class="mut" style="margin-top:0">Demande un programme à Claude (fichier .json), puis importe-le ici.</p>
+      <button class="full" data-act="import">${ic('upload', 's')} Importer un programme</button></div>`;
+}
+
 function viewProg() {
   const p = prog(), pl = planOf(), c = cursor();
   let lastBase = null, n = 0;
@@ -672,7 +694,7 @@ function viewProg() {
     </details>`;
   }).join('');
   return `<h1>Programme</h1>
-    <div class="card"><div class="row between"><b>${h(p.name)}</b><a href="#/settings" class="btn-small btn" style="padding:6px 10px">Changer</a></div>
+    <div class="card"><div class="row between"><b>${h(p.name)}</b><a href="#/progs" class="btn-small btn" style="padding:6px 10px">Changer</a></div>
       <p class="mut">${db.split ? `Séances courtes : ${db.split} exercices max. Les séances s'enchaînent dans l'ordre, une par entraînement.` : 'Séances complètes avec jours de repos.'} Une séance non faite reste en attente.</p></div>
     ${db.split ? '' : '<h3>Le cycle, dans l\'ordre</h3>'}${steps}`;
 }
@@ -690,7 +712,7 @@ async function viewExo(id) {
   return `<p><a href="javascript:history.back()" class="row" style="display:inline-flex;gap:4px">${ic('left', 's')} Retour</a></p>
     ${mediaBlock(id, url)}
     <h1 style="margin-top:16px;margin-bottom:6px">${h(e.name)}</h1>
-    <div class="groups"><span>${dot(e.group)}${h(g.label)}</span>${e.page ? `<span class="mut">${ic('book', 's')} p. ${e.page}</span>` : ''}</div>
+    <div class="groups"><span data-muscle="${e.group}">${dot(e.group)}${h(g.label)}</span>${e.page ? `<span class="mut">${ic('book', 's')} p. ${e.page}</span>` : ''}</div>
     ${tipsHtml(id, e)}
     <div class="card switch"><span>Disponible<br><span class="mut">${(e.req || []).length ? h(e.req.map(r => EQUIPMENT[r] || r).join(' · ')) : 'Sans matériel'}${miss.length ? ' — manque : ' + h(miss.map(k => EQUIPMENT[k]).join(', ')) : ''}</span></span>
       <input type="checkbox" data-act="avail" data-id="${h(id)}" ${available(id) ? 'checked' : ''}></div>
@@ -737,9 +759,9 @@ function chartWeeks() {
     const idx = Math.floor(daysBetween(start, l.day) / 7); if (idx < 0 || idx >= W) return;
     if (l.type === 'session') weeks[idx].s++; else if (l.type === 'skip') weeks[idx].k++;
   });
-  const mx = Math.max(5, ...weeks.map(w => w.s)), CW = 320, CH = 120, bw = CW / W;
+  const mx = Math.max(5, ...weeks.map(w => w.s)), CW = 320, CH = 130, bw = CW / W;
   const bars = weeks.map((w, k) => {
-    const hh = (w.s / mx) * (CH - 22), x = k * bw + 4, y = CH - 16 - hh;
+    const hh = (w.s / mx) * (CH - 36), x = k * bw + 4, y = CH - 16 - hh;
     return `<rect x="${x}" y="${y}" width="${bw - 8}" height="${Math.max(hh, 2)}" rx="4" fill="${k === W - 1 ? 'var(--acc)' : 'rgba(125,211,176,.45)'}"/>
       ${w.s ? `<text x="${x + (bw - 8) / 2}" y="${y - 4}" text-anchor="middle" font-size="9" fill="#c9cfd6">${w.s}</text>` : ''}
       ${w.k ? `<circle cx="${x + (bw - 8) / 2}" cy="${CH - 8}" r="2.5" fill="var(--bad)"/>` : ''}`;
@@ -754,7 +776,7 @@ function chartGroups() {
     const g = exo(r.ex).group; sets[g] = (sets[g] || 0) + (r.sets || 3);
   }));
   const mx = Math.max(1, ...Object.values(sets));
-  return Object.keys(GROUPS).map(g => `<div class="hbar"><span>${GROUPS[g].short}</span>
+  return Object.keys(GROUPS).map(g => `<div class="hbar" data-muscle="${g}"><span>${GROUPS[g].short}</span>
     <span class="t"><b style="width:${((sets[g] || 0) / mx) * 100}%;background:${GROUPS[g].color}"></b></span><span class="v">${sets[g] || 0}</span></div>`).join('');
 }
 function viewHist() {
@@ -781,24 +803,15 @@ function viewHist() {
       <div class="glass"><b style="color:${nK ? 'var(--bad)' : 'inherit'}">${nK}</b><small>sautées</small></div>
     </div>
     <h3>Séances par semaine</h3><div class="card">${chartWeeks()}</div>
-    <h3>Séries par muscle · 30 jours</h3><div class="card">${chartGroups()}</div>
+    <h3>Séries par muscle · 30 jours</h3><div class="card">${chartGroups()}<p class="mut" style="font-size:.78rem;margin-top:10px">Maintiens un muscle appuyé pour le voir sur le corps.</p></div>
     <h3>Journal</h3>${list || '<div class="card"><p class="mut">Rien pour l\'instant.</p></div>'}`;
 }
 
 async function viewSettings() {
-  const all = allPrograms();
-  const progs = Object.values(all).map(p => `
-    <div class="glass prog-opt ${p.id === db.programId ? 'on' : ''}" data-act="setprog" data-id="${h(p.id)}">
-      <div class="row between"><b style="font-weight:600">${h(p.name)}</b>${p.id === db.programId ? `<span style="color:var(--acc)">${ic('check', 's')}</span>` : db.customPrograms[p.id] ? '<span class="tag">importé</span>' : ''}</div>
-      <span class="mut">${h(p.desc || '')}</span>
-      ${db.customPrograms[p.id] && p.id !== db.programId ? `<br><button class="btn-small btn-danger" style="margin-top:8px" data-act="delprog" data-id="${h(p.id)}">Supprimer</button>` : ''}
-    </div>`).join('');
   let persisted = null;
   try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (_) {}
   const nPhotos = (await idb.keys('photos')).length, nEx = Object.keys(allExercises()), nOk = nEx.filter(available).length;
   return `<h1>Réglages</h1>
-    <h3>Programme</h3>${progs}
-    <p class="mut" style="margin:6px 4px">Un programme sur mesure ? Demande-le à Claude puis importe le fichier .json plus bas.</p>
 
     <h3>Format des séances</h3>
     <div class="card">
@@ -817,10 +830,14 @@ async function viewSettings() {
 
     <h3>Progression</h3>
     <div class="card">
-      <div class="switch"><span>Mode reprise<br><span class="mut">60 → 70 → 80 → 90 % des charges sur 4 semaines</span></span>
+      <div class="switch"><span>Mode reprise<br><span class="mut">Après une pause : charges réduites qui remontent chaque semaine</span></span>
         <input type="checkbox" data-act="reprise" ${db.reprise.active ? 'checked' : ''}></div>
-      ${db.reprise.active ? `<p class="mut">Semaine ${repriseWeek() + 1}/${REPRISE_STEPS.length} · ${Math.round(repriseFactor() * 100)} %</p>
-        <div class="row"><button class="btn-small grow" data-act="rep" data-d="-1">${ic('left', 's')} Palier</button><button class="btn-small grow" data-act="rep" data-d="1">Palier ${ic('right', 's')}</button></div>` : ''}
+      <label>Durée</label>
+      <div class="seg">${[2, 3, 4].map(v => `<button data-act="repweeks" data-v="${v}" class="${db.repriseWeeks === v ? 'on' : ''}">${v} semaines</button>`).join('')}</div>
+      <p class="mut" style="margin-top:10px">${repriseSteps().map((f, k) => `Sem. ${k + 1} : ${Math.round(f * 100)} %`).join(' · ')} · puis 100 %.<br>
+        Exemple : 40 kg habituels → ${round05(40 * repriseSteps()[0])} kg la 1re semaine.</p>
+      ${db.reprise.active ? `<div class="banner acc" style="margin-bottom:0">${ic('repeat', 's')}<span class="grow">En cours : semaine ${repriseWeek() + 1}/${repriseSteps().length} · ${Math.round(repriseFactor() * 100)} %</span></div>
+        <div class="row" style="margin-top:8px"><button class="btn-small grow" data-act="rep" data-d="-1">${ic('left', 's')} Palier</button><button class="btn-small grow" data-act="rep" data-d="1">Palier ${ic('right', 's')}</button></div>` : ''}
       <label>Plus petit écart de charge possible avec tes disques</label>
       <div class="seg">${[1, 1.25, 2, 2.5, 5].map(v => `<button data-act="step" data-v="${v}" class="${db.step == v ? 'on' : ''}">${String(v).replace('.', ',')}</button>`).join('')}</div>
       <p class="mut" style="margin-top:10px">Monte d'abord les reps. Après ${STREAK_FOR_LOAD_UP} séances validées à la même charge, l'app propose d'augmenter (×2 pour les jambes).</p>
@@ -837,9 +854,57 @@ async function viewSettings() {
 
     <h3>Données</h3>
     <div class="card"><button class="full btn-danger" data-act="reset">${ic('trash', 's')} Tout effacer</button></div>
-    <p class="mut" style="text-align:center;font-size:.78rem">${APP_NAME} · version ${h(await appVersion())}<br>Illustrations : Free Exercise DB (domaine public)<br>
+    <p class="mut" style="text-align:center;font-size:.78rem">${APP_NAME} · version ${h(await appVersion())}<br>Photos : Free Exercise DB (domaine public), retouchées<br>
       <button class="btn-link" data-act="checkupdate">Rechercher une mise à jour</button></p>`;
 }
+
+
+/* ---------------- Carte du corps (appui long sur un muscle) ---------------- */
+function bodySVG(sel) {
+  const on = g => g === sel ? (GROUPS[g]?.color || '#7dd3b0') : 'rgba(255,255,255,.13)';
+  const N = 'rgba(255,255,255,.07)';
+  const pair = (fn, cx, dx) => fn(cx - dx) + fn(cx + dx);
+  const E = (x, y, rx, ry, f) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}"/>`;
+  const common = cx => `<circle cx="${cx}" cy="20" r="11" fill="${N}"/><rect x="${cx - 5}" y="30" width="10" height="8" rx="3" fill="${N}"/>
+    ${pair(x => `<circle cx="${x}" cy="111" r="4.5" fill="${N}"/>`, cx, 37)}
+    <rect x="${cx - 17}" y="96" width="34" height="13" rx="6" fill="${N}"/>
+    ${pair(x => E(x, 160, 5, 4, N), cx, 9)}${pair(x => E(x, 203, 6, 3.5, N), cx, 10)}`;
+  const front = cx => common(cx)
+    + pair(x => E(x, 46, 9, 8, on('epaules')), cx, 22)
+    + pair(x => E(x, 53, 11, 9, on('pecs')), cx, 10)
+    + `<rect x="${cx - 10}" y="64" width="20" height="32" rx="6" fill="${on('abdos')}"/>`
+    + pair(x => E(x, 79, 4, 13, on('abdos')), cx, 15)
+    + pair(x => E(x, 67, 6, 12, on('biceps')), cx, 30)
+    + pair(x => E(x, 92, 5, 13, on('avantbras')), cx, 35)
+    + pair(x => E(x, 133, 9, 24, on('quadri')), cx, 9)
+    + pair(x => E(x, 181, 6, 17, on('mollets')), cx, 9);
+  const back = cx => common(cx)
+    + `<path d="M${cx - 14} 37 L${cx + 14} 37 L${cx + 21} 50 L${cx} 62 L${cx - 21} 50 Z" fill="${on('dos')}"/>`
+    + pair(x => E(x, 70, 10, 16, on('dos')), cx, 12)
+    + `<rect x="${cx - 7}" y="84" width="14" height="12" rx="4" fill="${on('dos')}"/>`
+    + pair(x => E(x, 46, 9, 8, on('epaules')), cx, 22)
+    + pair(x => E(x, 67, 6, 12, on('triceps')), cx, 30)
+    + pair(x => E(x, 92, 5, 13, on('avantbras')), cx, 35)
+    + pair(x => E(x, 109, 10, 9, on('fessiers')), cx, 9)
+    + pair(x => E(x, 138, 8, 21, on('ischio')), cx, 9)
+    + pair(x => E(x, 179, 7, 15, on('mollets')), cx, 9);
+  return `<svg viewBox="0 0 220 226" class="bodymap">${front(55)}${back(165)}
+    <text x="55" y="222" text-anchor="middle" font-size="9" fill="#8a929c">FACE</text>
+    <text x="165" y="222" text-anchor="middle" font-size="9" fill="#8a929c">DOS</text></svg>`;
+}
+let pressTimer = null;
+function showBody(g) {
+  const el = $('#bodypop'); if (!el || !GROUPS[g]) return;
+  el.innerHTML = `<div class="row" style="gap:8px;justify-content:center;margin-bottom:8px">${dot(g)}<b>${GROUPS[g].label}</b></div>${bodySVG(g)}`;
+  el.hidden = false; vib(15);
+}
+function hideBody() { clearTimeout(pressTimer); const el = $('#bodypop'); if (el) el.hidden = true; }
+document.addEventListener('pointerdown', e => {
+  const m = e.target.closest('[data-muscle]'); if (!m) return;
+  clearTimeout(pressTimer); pressTimer = setTimeout(() => showBody(m.dataset.muscle), 220);
+});
+['pointerup', 'pointercancel', 'scroll'].forEach(t => document.addEventListener(t, hideBody, true));
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-muscle]')) e.preventDefault(); });
 
 /* ---------------- Routeur ---------------- */
 function renderTabs(tab) {
@@ -859,12 +924,13 @@ async function render() {
   else if (route === 'prog') html = viewProg();
   else if (route === 'exo') html = await viewExo(decodeURIComponent(arg || ''));
   else if (route === 'exos') html = viewExos();
+  else if (route === 'progs') html = viewProgs();
   else if (route === 'hist') html = viewHist();
   else if (route === 'settings') html = await viewSettings();
   else html = viewHome();
   const y = window.scrollY;
   $('#app').innerHTML = html;
-  renderTabs({ prog: 'prog', exo: 'prog', hist: 'hist', settings: 'settings', exos: 'settings' }[route] || 'home');
+  renderTabs({ prog: 'prog', progs: 'prog', exo: 'prog', hist: 'hist', settings: 'settings', exos: 'settings' }[route] || 'home');
   if (render.keep) { window.scrollTo(0, y); render.keep = false; } else window.scrollTo(0, 0);
 }
 function rerenderInPlace() { render.keep = true; return render(); }
@@ -897,7 +963,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'tgsave') { const v = parseFloat($('#tg-in').value); db.targets[el.dataset.id] = { load: isNaN(v) ? null : v }; await save(); vib(20); alertDlg('Charge enregistrée.'); }
   else if (a === 'tipsave') { db.tips[el.dataset.id] = $('#tips-in').value.trim(); await save(); vib(20); alertDlg('Notes enregistrées.'); }
   else if (a === 'dellog') { if (await confirmDlg('Supprimer cette entrée ?', 'Elle disparaît de l\'historique.', 'Supprimer', true)) { db.logs = db.logs.filter(l => l.id !== el.dataset.id); await save(); rerenderInPlace(); } }
-  else if (a === 'setprog') { if (db.current) return alertDlg('Termine ou annule la séance en cours d\'abord.'); db.programId = el.dataset.id; await save(); rerenderInPlace(); }
+  else if (a === 'setprog') { if (db.current) return alertDlg('Termine ou annule la séance en cours d\'abord.'); db.programId = el.dataset.id; await save(); location.hash = '#/prog'; }
   else if (a === 'delprog') { ev.stopPropagation(); if (await confirmDlg('Supprimer ce programme ?', '', 'Supprimer', true)) { delete db.customPrograms[el.dataset.id]; planCache.clear(); await save(); render(); } }
   else if (a === 'split') {
     if (db.current) return alertDlg('Termine ou annule la séance en cours d\'abord.');
@@ -909,6 +975,7 @@ document.addEventListener('click', async ev => {
     await save(); rerenderInPlace();
   }
   else if (a === 'step') { db.step = Number(el.dataset.v); await save(); rerenderInPlace(); }
+  else if (a === 'repweeks') { db.repriseWeeks = Number(el.dataset.v); await save(); rerenderInPlace(); }
   else if (a === 'equipok') { db.equipSetup = true; await save(); rerenderInPlace(); }
   else if (a === 'rep') {
     const d = parseDay(db.reprise.start); d.setDate(d.getDate() - 7 * Number(el.dataset.d));
