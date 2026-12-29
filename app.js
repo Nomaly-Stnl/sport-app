@@ -126,6 +126,12 @@ const DEFAULT_DB = () => ({
   equipSetup: false,
   overrides: {},
   swaps: {},
+  units: {},            // exId -> 'kg' | 'niv' (niveaux de la machine)
+  adjust: {},           // exId -> { sets: delta } (décisions du coach)
+  profile: { age: '', height: '', weight: '', goal: 'Reprendre ma masse et prendre du muscle' },
+  cap: null,            // { month, items[{title, detail}], sessionsTarget, summary }
+  coachPending: null,   // réponse du coach en attente de validation
+  bilans: {},           // 'YYYY-MM' -> date du bilan
 });
 
 let db = DEFAULT_DB();
@@ -155,6 +161,13 @@ function allExercises() { const out = { ...CATALOG }; Object.values(allPrograms(
 function exo(id) { return CATALOG[id] || allExercises()[id] || { name: id, group: 'abdos', pattern: '', req: [], page: null, eq: 'charge', tips: '' }; }
 function isPdc(id) { return exo(id).eq === 'pdc'; }
 function unit(id) { return exo(id).unit === 's' ? 's' : ''; }
+const LEVEL_MAX = 12;
+const STREAK_FOR_LEVEL = 3;
+const MACHINE_EQ = ['smith', 'poulie_haute', 'poulie_basse', 'poulie_double', 'pec_deck', 'leg_ext', 'leg_curl', 'presse', 'hack', 'mollets_machine'];
+function isMachine(id) { return (exo(id).req || []).some(r => MACHINE_EQ.includes(r)); }
+function isLvl(id) { return db.units[id] === 'niv'; }
+function unitOf(id) { return isLvl(id) ? 'niv' : 'kg'; }
+function normLoad(id, v) { return isLvl(id) ? Math.max(1, Math.min(LEVEL_MAX, Math.round(v))) : round05(v); }
 
 /* ---------------- Plan effectif (séances courtes) ----------------
    Mode « séances courtes » : chaque séance du programme est découpée en parties de N exercices max,
@@ -219,6 +232,9 @@ function resolveSession(sid, programId = prog().id) {
     const c = candidates(x.orig, used)[0];
     if (c) { used.add(c); return { ...x, ex: c, pending: undefined, sub: true }; }
     return { ...x, pending: undefined, missing: true };
+  }).map(x => {
+    const d = (db.adjust[x.ex] && db.adjust[x.ex].sets) || 0;
+    return d ? { ...x, sets: x.sets.map(v => Math.max(1, Math.min(10, v + d))), adjusted: d } : x;
   });
 }
 const groupsOfItems = items => [...new Set(items.map(e => exo(e.ex).group))];
@@ -234,9 +250,10 @@ function checkRepriseEnd() {
   return false;
 }
 function baseLoad(id) { const t = db.targets[id]; return t && t.load != null ? t.load : null; }
-function effLoad(id) { const b = baseLoad(id); return b == null ? null : round05(b * repriseFactor()); }
+function effLoad(id) { const b = baseLoad(id); return b == null ? null : normLoad(id, b * repriseFactor()); }
 function loadLabel(load, id) {
   const n = load == null || load === '' ? null : Number(load);
+  if (isLvl(id)) return n == null || !isFinite(n) ? 'Niv. —' : `Niv. ${n}`;
   if (isPdc(id)) return !n ? 'PDC' : `PDC +${n}`;
   return n == null || !isFinite(n) ? '— kg' : `${n} kg`;
 }
@@ -244,6 +261,7 @@ function setsCount(it) { return repriseFactor() < 1 ? it.sets[0] : it.sets[1]; }
 function setsLabel(it) { const [a, b] = it.sets.map(Number); return repriseFactor() < 1 ? String(a) : (a === b ? String(a) : `${a}–${b}`); }
 function repsLabel(it, id) { const [a, b] = it.reps.map(Number); return (a === b ? String(a) : `${a}→${b}`) + unit(id); }
 function loadIncrement(id) {
+  if (isLvl(id)) return 1;
   const e = exo(id);
   return (['quadri', 'ischio', 'fessiers'].includes(e.group) || ['hinge', 'squat'].includes(e.pattern)) ? db.step * 2 : db.step;
 }
@@ -253,10 +271,15 @@ function exHistory(id) {
 function suggestion(id) {
   if (repriseFactor() < 1) return null;
   const base = baseLoad(id); if (base == null) return null;
-  const hist = exHistory(id); let streak = 0;
+  const hist = exHistory(id), u = unitOf(id); let streak = 0;
   for (let k = hist.length - 1; k >= 0; k--) {
     const r = hist[k], ok = r.status === 'done' || (r.status === 'up' && r.kind === 'reps');
-    if (ok && r.load === base) streak++; else break;
+    if (ok && r.load === base && (r.unit || 'kg') === u) streak++; else break;
+  }
+  if (isLvl(id)) {
+    if (streak < STREAK_FOR_LEVEL) return null;
+    if (base >= LEVEL_MAX) return { text: `Niveau maximum atteint : continue de monter les reps.`, load: null };
+    return { text: `${streak} séances validées au niveau ${base}. Tente le <b>niveau ${base + 1}</b> sur la 1re série, garde le ${base} pour les suivantes.`, load: base + 1 };
   }
   if (streak < STREAK_FOR_LOAD_UP) return null;
   if (isPdc(id) && !base) return { text: `${streak} séances validées : ajoute 1–2 reps par série, ou un lest léger.`, load: null };
@@ -337,6 +360,9 @@ function dialog(html, onOpen) {
   return new Promise(res => {
     const close = () => { d.removeEventListener('close', close); res(d.returnValue); };
     d.returnValue = ''; d.addEventListener('close', close); d.showModal();
+    const r = d.getBoundingClientRect();
+    d.style.transformOrigin = lastPt && Date.now() - lastPt.t < 1500 ? `${lastPt.x - r.left}px ${lastPt.y - r.top}px` : '50% 50%';
+    d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop');
     onOpen && onOpen(body);
   });
 }
@@ -347,24 +373,25 @@ function confirmDlg(title, text, okLabel = 'OK', danger = false) {
 }
 function alertDlg(text) { return dialog(`<p>${text}</p><div class="dlg-actions"><button class="btn-primary" value="ok">OK</button></div>`); }
 async function loadDialog(title, id, initial, withReps) {
-  const pdc = isPdc(id);
+  const pdc = isPdc(id), lv = isLvl(id), stp = lv ? 1 : db.step;
   const r = await dialog(`
     <h3>${h(title)}</h3>
-    <p class="mut">${h(exo(id).name)}${pdc ? ' — lest en kg (0 = poids du corps)' : ''}</p>
+    <p class="mut">${h(exo(id).name)}${lv ? ` — niveau de la pile (1 à ${LEVEL_MAX})` : pdc ? ' — lest en kg (0 = poids du corps)' : ''}</p>
     <div class="stepper">
-      <button type="button" data-d="-1">−</button>
-      <input type="number" inputmode="decimal" step="0.5" id="ld" value="${initial ?? ''}" placeholder="kg">
-      <button type="button" data-d="1">+</button>
+      <button type="button" data-d="-1" aria-label="Moins">−</button>
+      <input type="number" inputmode="${lv ? 'numeric' : 'decimal'}" step="${lv ? 1 : 0.5}" id="ld" value="${initial ?? ''}" placeholder="${lv ? 'niveau' : 'kg'}">
+      <button type="button" data-d="1" aria-label="Plus">+</button>
     </div>
     ${withReps ? `<label>${unit(id) ? 'Secondes' : 'Reps'} faites (optionnel, ex. 12-10-8-8)</label><input id="rp" inputmode="text">` : ''}
     <div class="dlg-actions"><button class="btn-ghost" value="">Annuler</button><button class="btn-primary" value="ok">Valider</button></div>`, body => {
       body.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
-        const i = $('#ld', body); i.value = Math.max(0, round05((parseFloat(i.value) || 0) + Number(b.dataset.d) * db.step)); vib(10);
+        const i = $('#ld', body), v = (parseFloat(i.value) || (lv ? 0 : 0)) + Number(b.dataset.d) * stp;
+        i.value = lv ? Math.max(1, Math.min(LEVEL_MAX, Math.round(v))) : Math.max(0, round05(v)); vib(10);
       });
     });
   if (r !== 'ok') return null;
   const v = parseFloat($('#ld').value);
-  return { load: isNaN(v) ? (pdc ? 0 : null) : v, reps: withReps ? ($('#rp').value || '').trim() : '' };
+  return { load: isNaN(v) ? (pdc && !lv ? 0 : null) : normLoad(id, v), reps: withReps ? ($('#rp').value || '').trim() : '' };
 }
 async function repsDialog(id, it) {
   const u = unit(id) ? 'secondes' : 'reps';
@@ -384,13 +411,28 @@ function startSession(sid) {
 }
 function curSession() { const c = db.current; return planOf(allPrograms()[c.programId], c.split ?? db.split).sessions[c.sessionId]; }
 function curItems() { const c = db.current; if (!c.items) c.items = resolveSession(c.sessionId, c.programId); return c.items; }
+async function askUnit(id) {
+  const r = await dialog(`<h3>Comment fais-tu cet exercice ?</h3>
+    <p class="mut">${h(exo(id).name)} · choix mémorisé, modifiable dans Réglages, Exercices.</p>
+    <div class="stack" style="margin-top:14px">
+      <button class="full choice" value="niv">${ic('sliders')}<span>Machine à niveaux<small>Pile graduée de 1 à ${LEVEL_MAX}</small></span></button>
+      <button class="full choice" value="kg">${ic('tool')}<span>En kilos<small>Haltères, barre, disques</small></span></button>
+      <button class="full btn-ghost" value="">Annuler</button>
+    </div>`);
+  if (!r) return false;
+  db.units[id] = r; await save(); return true;
+}
+let undoState = null;
 async function mark(i, status) {
-  const cur = db.current, it = curItems()[i], id = it.ex, f = repriseFactor(), eff = effLoad(id);
-  const res = { ex: id, status, load: eff, reps: '', sets: setsCount(it) };
+  const cur = db.current, it = curItems()[i], id = it.ex;
+  if (isMachine(id) && !(id in db.units) && baseLoad(id) == null) { if (!await askUnit(id)) return; }
+  const f = repriseFactor(), eff = effLoad(id);
+  const prevTarget = db.targets[id] ? { ...db.targets[id] } : null, prevRes = cur.results[i];
+  const res = { ex: id, status, load: eff, reps: '', sets: setsCount(it), unit: unitOf(id) };
   if (status === 'done') {
-    if (eff == null && !isPdc(id)) {
-      const r = await loadDialog('Charge utilisée ?', id, '', false); if (!r) return;
-      res.load = r.load; if (r.load != null) db.targets[id] = { load: round05(r.load / f) };
+    if (eff == null && !(isPdc(id) && !isLvl(id))) {
+      const r = await loadDialog(isLvl(id) ? 'Niveau utilisé ?' : 'Charge utilisée ?', id, '', false); if (!r) return;
+      res.load = r.load; if (r.load != null) db.targets[id] = { load: normLoad(id, r.load / f) };
     } else if (eff == null) res.load = 0;
   } else if (status === 'up') {
     const kind = await dialog(`
@@ -398,46 +440,61 @@ async function mark(i, status) {
       <p class="mut">D'abord les reps jusqu'au haut de la fourchette, ensuite la charge.</p>
       <div class="stack" style="margin-top:14px">
         <button class="full choice" value="reps">${ic('repeat')}<span>Plus de reps<small>Même charge</small></span></button>
-        <button class="full choice" value="load">${ic('up')}<span>Plus lourd<small>Nouvelle charge de référence</small></span></button>
+        <button class="full choice" value="load">${ic('up')}<span>${isLvl(id) ? 'Niveau supérieur' : 'Plus lourd'}<small>Nouvelle charge de référence</small></span></button>
         <button class="full btn-ghost" value="">Annuler</button>
       </div>`);
     if (!kind) return;
     res.kind = kind;
     if (kind === 'reps') {
       const reps = await repsDialog(id, it); if (reps == null) return;
-      res.reps = reps; res.load = eff ?? (isPdc(id) ? 0 : null);
+      res.reps = reps; res.load = eff ?? (isPdc(id) && !isLvl(id) ? 0 : null);
     } else {
-      const r = await loadDialog('Nouvelle charge', id, eff == null ? '' : round05(eff + loadIncrement(id)), true); if (!r) return;
+      const r = await loadDialog(isLvl(id) ? 'Nouveau niveau' : 'Nouvelle charge', id, eff == null ? '' : normLoad(id, eff + loadIncrement(id)), true); if (!r) return;
       res.load = r.load; res.reps = r.reps;
       const b = baseLoad(id);
       if (r.load != null) { if (f < 1) { if (b == null || r.load > b) db.targets[id] = { load: r.load }; } else db.targets[id] = { load: r.load }; }
     }
   } else if (status === 'down') {
-    const r = await loadDialog('Moins que prévu — charge faite', id, eff ?? '', true); if (!r) return;
+    const r = await loadDialog(isLvl(id) ? 'Moins que prévu — niveau fait' : 'Moins que prévu — charge faite', id, eff ?? '', true); if (!r) return;
     res.load = r.load; res.reps = r.reps;
-    if (baseLoad(id) == null && r.load != null) db.targets[id] = { load: round05(r.load / f) };
+    if (baseLoad(id) == null && r.load != null) db.targets[id] = { load: normLoad(id, r.load / f) };
   }
+  // record personnel : meilleure charge jamais faite sur cet exercice (même unité)
+  const past = exHistory(id).filter(r => r.load != null && (r.unit || 'kg') === res.unit);
+  if (status !== 'down' && res.load != null && past.length && res.load > Math.max(...past.map(r => r.load))) res.pr = true;
   cur.results[i] = res;
-  vib(status === 'up' ? [20, 40, 20] : 25);
+  vib(res.pr ? [20, 30, 20, 30, 40] : status === 'up' ? [20, 40, 20] : 25);
+  flash(status);
   await save();
+  undoState = { i, id, prevTarget, prevRes };
   location.hash = i + 1 < curItems().length ? `#/run/${i + 1}` : '#/end';
+  const lbl = { done: 'Fait', up: 'Mieux', down: 'Moins' }[status];
+  toast(`${res.pr ? 'Record ! ' : ''}${lbl} · ${exo(id).name}`, 'Annuler', undoMark);
+}
+async function undoMark() {
+  const u = undoState; undoState = null;
+  if (!u || !db.current) return;
+  if (u.prevRes) db.current.results[u.i] = u.prevRes; else delete db.current.results[u.i];
+  if (u.prevTarget) db.targets[u.id] = u.prevTarget; else delete db.targets[u.id];
+  await save(); location.hash = `#/run/${u.i}`;
 }
 async function finishSession() {
   const cur = db.current, s = curSession(), items = curItems();
   const results = items.map((it, i) => cur.results[i] || { ex: it.ex, status: 'none', load: null, reps: '', sets: 0 });
   db.logs.push({ id: uid(), day: dayStr(), at: Date.now(), type: 'session', programId: cur.programId, sessionId: cur.sessionId,
-    sessionName: sessionLogName(s), reprise: repriseFactor() < 1 ? repriseFactor() : null, results });
+    sessionName: sessionLogName(s), reprise: repriseFactor() < 1 ? repriseFactor() : null, results, feel: cleanFeel(cur.feel) });
   db.current = null;
   if (prog().id === cur.programId && (cur.split ?? db.split) === db.split && stepAt() === cur.sessionId) setCursor(cursor() + 1);
   await save(); vib([30, 60, 30, 60, 80]);
   location.hash = '#/';
+  toast('Séance enregistrée. Bien joué.');
 }
 async function skipSession() {
   const sid = stepAt(), s = sessionOf(sid);
   const n = db.logs.filter(l => l.type === 'skip' && l.sessionId === sid).length;
-  if (!await confirmDlg('Sauter cette séance ?', `<b>${h(sessionLogName(s))}</b> sera comptée comme sautée${n ? ` (déjà ${n} fois)` : ''}. Elle reste visible dans l'historique.`, 'Sauter', true)) return;
   db.logs.push({ id: uid(), day: dayStr(), at: Date.now(), type: 'skip', programId: prog().id, sessionId: sid, sessionName: sessionLogName(s) });
   setCursor(cursor() + 1); await save(); render();
+  toast(`${sessionLogName(s)} sautée${n ? ` (${n + 1}e fois)` : ''}. Elle reste dans l'historique.`);
 }
 async function swapDialog(i) {
   const cur = db.current, it = curItems()[i], used = new Set(curItems().map(x => x.ex));
@@ -485,7 +542,7 @@ function sanitizeResult(r) {
   r = r || {};
   return { ex: idOk(r.ex) ? r.ex : 'inconnu', status: ['done', 'up', 'down', 'none'].includes(r.status) ? r.status : 'none',
     load: r.load == null ? null : num(r.load, null, 0, 1000), reps: str(r.reps, 60), sets: num(r.sets, 0, 0, 20),
-    kind: r.kind === 'reps' || r.kind === 'load' ? r.kind : undefined };
+    kind: r.kind === 'reps' || r.kind === 'load' ? r.kind : undefined, unit: r.unit === 'niv' ? 'niv' : 'kg', pr: r.pr === true ? true : undefined };
 }
 function sanitizeDB(d) {
   const o = DEFAULT_DB();
@@ -497,7 +554,8 @@ function sanitizeDB(d) {
   o.logs = (Array.isArray(d.logs) ? d.logs : []).slice(-5000).filter(l => l && /^\d{4}-\d\d-\d\d$/.test(l.day)).map(l => ({
     id: idOk(l.id) ? l.id : uid(), day: l.day, at: num(l.at, 0, 0, 1e14), type: ['session', 'skip', 'rest'].includes(l.type) ? l.type : 'rest',
     programId: str(l.programId, 64), sessionId: str(l.sessionId, 64), sessionName: str(l.sessionName, 120),
-    reprise: l.reprise == null ? null : num(l.reprise, null, 0, 1), results: (Array.isArray(l.results) ? l.results : []).slice(0, 40).map(sanitizeResult) }));
+    reprise: l.reprise == null ? null : num(l.reprise, null, 0, 1), results: (Array.isArray(l.results) ? l.results : []).slice(0, 40).map(sanitizeResult),
+    feel: cleanFeel(l.feel) }));
   o.reprise = d.reprise && d.reprise.active && /^\d{4}-\d\d-\d\d$/.test(d.reprise.start) ? { active: true, start: d.reprise.start } : { active: false, start: null };
   if ([2, 3, 4].includes(d.repriseWeeks)) o.repriseWeeks = d.repriseWeeks;
   o.step = num(d.step, 1, 0.5, 10);
@@ -508,6 +566,13 @@ function sanitizeDB(d) {
   o.equipSetup = !!d.equipSetup;
   Object.entries(d.overrides || {}).forEach(([k, v]) => { if (idOk(k) && typeof v === 'boolean') o.overrides[k] = v; });
   Object.entries(d.swaps || {}).forEach(([k, v]) => { if (typeof k === 'string' && k.length < 200 && idOk(v)) o.swaps[k] = v; });
+  Object.entries(d.units || {}).forEach(([k, v]) => { if (idOk(k) && (v === 'kg' || v === 'niv')) o.units[k] = v; });
+  Object.entries(d.adjust || {}).forEach(([k, v]) => { if (idOk(k) && v && typeof v === 'object') o.adjust[k] = { sets: num(v.sets, 0, -3, 3) }; });
+  if (d.profile && typeof d.profile === 'object') o.profile = { age: str(d.profile.age, 3), height: str(d.profile.height, 4), weight: str(d.profile.weight, 5), goal: str(d.profile.goal, 160) || o.profile.goal };
+  if (d.cap && typeof d.cap === 'object' && /^\d{4}-\d\d$/.test(d.cap.month)) o.cap = { month: d.cap.month, sessionsTarget: num(d.cap.sessionsTarget, 16, 1, 40), summary: str(d.cap.summary, 600),
+    items: (Array.isArray(d.cap.items) ? d.cap.items : []).slice(0, 5).map(x => ({ title: str(x && x.title, 90), detail: str(x && x.detail, 300) })) };
+  Object.entries(d.bilans || {}).forEach(([k, v]) => { if (/^\d{4}-\d\d$/.test(k) && /^\d{4}-\d\d-\d\d$/.test(v)) o.bilans[k] = v; });
+  o.coachPending = null; // revalidé à part (dépend des programmes chargés)
   o.current = null; // une séance en cours n'est jamais restaurée depuis un fichier
   o.version = 3;
   return o;
@@ -515,7 +580,11 @@ function sanitizeDB(d) {
 
 /* ---------------- Export / Import ---------------- */
 const blobToDataURL = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
-async function exportData(withPhotos) {
+async function exportData(withPhotos, btn) {
+  btn && btn.classList.add('busy');
+  try { await exportInner(withPhotos); } finally { btn && btn.classList.remove('busy'); }
+}
+async function exportInner(withPhotos) {
   const photos = {};
   if (withPhotos) for (const k of await idb.keys('photos')) photos[k] = await blobToDataURL(await idb.get('photos', k));
   const payload = { format: APP_ID + '-backup', version: 3, exportedAt: new Date().toISOString(), db, photos };
@@ -546,6 +615,12 @@ async function importFile(e) {
     }
     planCache.clear(); await save(); location.hash = '#/'; render();
     return alertDlg('Sauvegarde restaurée.');
+  }
+  if (data.format === 'fonte-club-coach') {
+    const mk = dueBilan() || monthKey(), c = sanitizeCoach(data, capMonthFor(mk));
+    if (!c) return alertDlg('Décisions du coach illisibles.');
+    db.coachPending = { ...c, choice: c.decisions.map(() => 'yes'), reviewed: mk };
+    await save(); location.hash = '#/coach'; return;
   }
   if (data.sessions && data.rotation) {
     const err = validateProgram(data); if (err) return alertDlg('Programme invalide : ' + h(err));
@@ -589,6 +664,306 @@ function initSW() {
 }
 async function appVersion() {
   try { const k = (await caches.keys()).find(x => x.startsWith(APP_ID + '-') && !x.includes('img')); return k ? k.replace(APP_ID + '-', '') : '?'; } catch (_) { return '?'; }
+}
+
+
+/* ---------------- Coach mensuel ---------------- */
+const monthKey = (day = dayStr()) => day.slice(0, 7);
+const mkDate = mk => { const [y, m] = mk.split('-').map(Number); return new Date(y, m - 1, 1); };
+const monthName = mk => mkDate(mk).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+const monthShort = mk => mkDate(mk).toLocaleDateString('fr-FR', { month: 'long' });
+const addMonths = (mk, n) => { const d = mkDate(mk); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const EFFORT_LABELS = ['Facile', 'Correct', 'Dur', 'Très dur', 'À bloc'];
+const EFFORT_HINTS = ['Il restait 5 reps ou plus en réserve.', 'Il restait 3–4 reps en réserve.', 'Il restait 1–2 reps : la bonne zone.', 'Plus rien en réserve sur les dernières séries.', 'Échec ou presque sur plusieurs séries.'];
+const FORME_LABELS = ['Fatigué', 'Normal', 'En forme'];
+const ZONES = ['Épaule', 'Coude', 'Poignet', 'Dos', 'Hanche', 'Genou', 'Autre'];
+const FENCE = '```';
+
+function cleanFeel(f) {
+  if (!f || typeof f !== 'object') return undefined;
+  const effort = [1, 2, 3, 4, 5].includes(f.effort) ? f.effort : null;
+  const forme = [0, 1, 2].includes(f.forme) ? f.forme : null;
+  const pain = f.pain === true;
+  const out = { effort, forme, pain, zone: pain && ZONES.includes(f.zone) ? f.zone : null, note: str(f.note, 200).trim() };
+  return effort == null && forme == null && !pain && !out.note ? undefined : out;
+}
+
+function monthStats(mk) {
+  const L = db.logs.filter(l => l.day && l.day.startsWith(mk));
+  const S = L.filter(l => l.type === 'session'), K = L.filter(l => l.type === 'skip');
+  const res = S.flatMap(l => l.results.map(r => ({ ...r, day: l.day })));
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const efforts = S.map(l => l.feel && l.feel.effort).filter(Boolean);
+  const formes = S.map(l => l.feel && l.feel.forme).filter(v => v != null);
+  const pains = S.filter(l => l.feel && l.feel.pain).map(l => ({ day: l.day, zone: l.feel.zone || 'zone non précisée', session: l.sessionName }));
+  const notes = S.filter(l => l.feel && l.feel.note).map(l => ({ day: l.day, note: l.feel.note }));
+  const sets = {};
+  res.forEach(r => { if (r.status !== 'none') { const g = exo(r.ex).group; sets[g] = (sets[g] || 0) + (r.sets || 3); } });
+  const byEx = {};
+  res.filter(r => r.status !== 'none' && r.load != null).forEach(r => (byEx[r.ex] = byEx[r.ex] || []).push(r));
+  const progress = Object.entries(byEx).map(([ex, rs]) => ({
+    ex, unit: rs[rs.length - 1].unit || 'kg', first: rs[0].load, last: rs[rs.length - 1].load, n: rs.length,
+    ups: rs.filter(r => r.status === 'up').length, downs: rs.filter(r => r.status === 'down').length,
+  })).sort((a, b) => (b.last - b.first) - (a.last - a.first) || b.ups - a.ups);
+  const skipsBy = {}; K.forEach(l => { skipsBy[l.sessionName] = (skipsBy[l.sessionName] || 0) + 1; });
+  return { mk, sessions: S.length, skips: K.length, skipsBy, ups: res.filter(r => r.status === 'up').length, prs: res.filter(r => r.pr).length,
+    effort: avg(efforts), effortN: efforts.length, forme: avg(formes), pains, notes, sets, progress, weeks: new Set(S.map(l => weekStart(l.day))).size };
+}
+function dueBilan() {
+  const cur = monthKey(), prev = addMonths(cur, -1);
+  if (!db.bilans[prev] && db.logs.some(l => l.type === 'session' && l.day.startsWith(prev))) return prev;
+  if (new Date().getDate() >= 25 && !db.bilans[cur] && monthStats(cur).sessions >= 4) return cur;
+  return null;
+}
+const capMonthFor = mk => (mk >= monthKey() ? addMonths(mk, 1) : monthKey());
+
+function buildPrompt(mk) {
+  const st = monthStats(mk), p = prog(), pr = db.profile, capM = capMonthFor(mk);
+  const prevCap = db.cap && db.cap.month === mk ? db.cap : null;
+  const L = [];
+  L.push(`Tu es mon coach de musculation. On fait le bilan de ${monthName(mk)} et tu fixes le cap de ${monthName(capM)}.`);
+  L.push('Réponds en français, court et concret.', '');
+  L.push('## Moi');
+  L.push(`- Âge : ${pr.age || '?'} ans · taille : ${pr.height || '?'} cm · poids : ${pr.weight || '?'} kg`);
+  L.push(`- Objectif : ${pr.goal || 'non précisé'}`);
+  L.push(`- Je m'entraîne à la maison, le matin, en séances ${db.split ? `courtes de ${db.split} exercices maximum` : 'complètes'}.`, '');
+  L.push('## Mon matériel');
+  L.push(`- Disponible : ${Object.entries(EQUIPMENT).filter(([k]) => db.equipment[k] !== false).map(([, v]) => v).join(', ')}.`);
+  L.push(`- Machine multifonction graduée en niveaux de 1 à ${LEVEL_MAX}. L'écart de charge entre deux niveaux est important : monter d'un niveau est rare et marque un vrai progrès. Un niveau ne se compare qu'au sein d'un même exercice (le poids réel dépend du poste : barre guidée ou poulie). « Niv. » = niveau, sinon kg.`);
+  L.push('- Progression utilisée : double progression (d\'abord les reps jusqu\'au haut de la fourchette, ensuite la charge).', '');
+  L.push(`## Programme actuel : ${p.name}`);
+  Object.keys(planOf().sessions).forEach(sid => {
+    const s = planOf().sessions[sid];
+    L.push(`- ${sessionLogName(s)} [séance ${s.base}] : ${resolveSession(sid).map(it => `${exo(it.ex).name} [${it.ex}] (${setsLabel(it)}×${repsLabel(it, it.ex)}, ${loadLabel(effLoad(it.ex), it.ex)})`).join(' ; ')}`);
+  });
+  L.push('', `## Bilan de ${monthName(mk)}`);
+  L.push(`- Séances faites : ${st.sessions} (sur ${st.weeks} semaines actives) · sautées : ${st.skips}${st.skips ? ` (${Object.entries(st.skipsBy).map(([n, c]) => `${n} ×${c}`).join(', ')})` : ''}`);
+  L.push(`- Progrès validés : ${st.ups} · records personnels : ${st.prs}`);
+  L.push(`- Effort moyen (1 facile → 5 à bloc) : ${st.effort ? st.effort.toFixed(1) : 'non renseigné'}${st.effortN ? ` sur ${st.effortN} séances` : ''}`);
+  L.push(`- Forme moyenne (0 fatigué → 2 en forme) : ${st.forme != null ? st.forme.toFixed(1) : 'non renseignée'}`);
+  L.push(`- Douleurs / gênes : ${st.pains.length ? st.pains.map(x => `${x.zone} le ${x.day} (${x.session})`).join(' ; ') : 'aucune'}`);
+  if (st.notes.length) L.push(`- Mes remarques : ${st.notes.map(x => `${x.day} : ${x.note}`).join(' ; ')}`);
+  L.push(`- Séries par muscle : ${Object.keys(GROUPS).map(g => `${GROUPS[g].short} ${st.sets[g] || 0}`).join(', ')}`);
+  L.push(`- Évolution par exercice : ${st.progress.length ? st.progress.map(x => `${exo(x.ex).name} ${loadLabel(x.first, x.ex)} → ${loadLabel(x.last, x.ex)} (${x.n} fois${x.ups ? `, ${x.ups} progrès` : ''}${x.downs ? `, ${x.downs} en baisse` : ''})`).join(' ; ') : 'pas de données'}`);
+  if (prevCap) L.push(`- Cap fixé pour ce mois : ${prevCap.items.map(x => x.title).join(' ; ') || 'aucune décision'} · objectif ${prevCap.sessionsTarget} séances, fait ${st.sessions}.`);
+  L.push('', '## Ce que j\'attends');
+  L.push('1. Un diagnostic en 3 phrases maximum.');
+  L.push('2. Exactement 3 décisions concrètes pour le mois prochain, chacune avec un « pourquoi » court.');
+  L.push('3. Règles : en cas de douleur articulaire, alléger ou remplacer l\'exercice, ne jamais forcer, et me conseiller de consulter si elle persiste. Au plus ±1 série par exercice et par mois. Pour la machine, raisonne en niveaux.');
+  L.push('4. Termine par UN bloc JSON au format exact ci-dessous (je le colle dans l\'app) :', '');
+  L.push(FENCE + 'json');
+  L.push(JSON.stringify({ format: 'fonte-club-coach', month: capM, summary: 'diagnostic en 3 phrases', sessionsTarget: Math.max(8, st.sessions || 16),
+    decisions: [{ title: 'titre court', detail: 'ce qui change concrètement', why: 'pourquoi, en une phrase', actions: [{ type: 'sets', ex: 'rowing', delta: 1 }] }] }, null, 2));
+  L.push(FENCE, '');
+  L.push('Actions possibles (0 à 3 par décision ; une décision sans action reste un conseil affiché dans l\'app) :');
+  L.push('- {"type":"swap","from":"<id exercice>","to":"<id exercice>"} : remplacer un exercice partout dans le programme');
+  L.push('- {"type":"sets","ex":"<id exercice>","delta":1} : +1 ou -1 série');
+  L.push('- {"type":"target","ex":"<id exercice>","load":8} : nouvelle charge de référence (kg, ou niveau pour la machine)');
+  L.push('- {"type":"next","session":"<id séance>"} : séance par laquelle reprendre le cycle');
+  L.push('- {"type":"split","value":3} : exercices max par séance (0 = complètes, 2, 3 ou 4)');
+  L.push('- {"type":"program","id":"<id programme>"} : changer de programme');
+  L.push('', `Séances du programme : ${Object.entries(p.sessions).map(([k, s]) => `${k} = ${s.name}`).join(' ; ')}`);
+  L.push(`Programmes : ${Object.values(allPrograms()).map(x => `${x.id} = ${x.name}`).join(' ; ')}`);
+  L.push(`Exercices disponibles : ${Object.keys(allExercises()).filter(available).map(k => `${k} = ${exo(k).name}${isLvl(k) ? ' (niveaux)' : ''}`).join(' ; ')}`);
+  return L.join('\n');
+}
+
+function sanitizeCoach(j, capM) {
+  if (!j || typeof j !== 'object' || !Array.isArray(j.decisions)) return null;
+  const all = allExercises(), exOk = id => idOk(id) && !!all[id];
+  const acts = arr => (Array.isArray(arr) ? arr : []).slice(0, 4).map(a => {
+    if (!a || typeof a !== 'object') return null;
+    if (a.type === 'swap' && exOk(a.from) && exOk(a.to) && a.from !== a.to) return { type: 'swap', from: a.from, to: a.to };
+    if (a.type === 'sets' && exOk(a.ex) && [-1, 1].includes(Number(a.delta))) return { type: 'sets', ex: a.ex, delta: Number(a.delta) };
+    if (a.type === 'target' && exOk(a.ex) && a.load !== '' && isFinite(Number(a.load))) return { type: 'target', ex: a.ex, load: num(a.load, 0, 0, 500) };
+    if (a.type === 'next' && idOk(a.session)) return { type: 'next', session: a.session };
+    if (a.type === 'split' && [0, 2, 3, 4].includes(Number(a.value))) return { type: 'split', value: Number(a.value) };
+    if (a.type === 'program' && idOk(a.id) && allPrograms()[a.id]) return { type: 'program', id: a.id };
+    return null;
+  }).filter(Boolean);
+  const decisions = j.decisions.slice(0, 5).map(d => (d && typeof d === 'object'
+    ? { title: str(d.title, 90) || 'Décision', detail: str(d.detail, 300), why: str(d.why, 220), actions: acts(d.actions) } : null)).filter(Boolean);
+  if (!decisions.length) return null;
+  return { month: /^\d{4}-\d\d$/.test(j.month) ? j.month : capM, summary: str(j.summary, 600), sessionsTarget: num(j.sessionsTarget, 16, 1, 40), decisions };
+}
+function parseCoach(text, capM) {
+  text = str(text, 200000);
+  const cands = [];
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i); if (fence) cands.push(fence[1]);
+  const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a >= 0 && b > a) cands.push(text.slice(a, b + 1));
+  for (const c of cands) { try { const r = sanitizeCoach(JSON.parse(c), capM); if (r) return r; } catch (_) {} }
+  return null;
+}
+function sanitizePending(cp) {
+  if (!cp || typeof cp !== 'object') return null;
+  const reviewed = /^\d{4}-\d\d$/.test(cp.reviewed) ? cp.reviewed : monthKey();
+  const c = sanitizeCoach(cp, capMonthFor(reviewed)); if (!c) return null;
+  const choice = c.decisions.map((_, i) => (Array.isArray(cp.choice) && cp.choice[i] === 'no' ? 'no' : 'yes'));
+  return { ...c, choice, reviewed };
+}
+function actionLabel(a) {
+  const n = id => exo(id).name;
+  if (a.type === 'swap') return `Remplace ${n(a.from)} par ${n(a.to)}`;
+  if (a.type === 'sets') return `${a.delta > 0 ? '+1' : '−1'} série : ${n(a.ex)}`;
+  if (a.type === 'target') return `Charge de référence, ${n(a.ex)} : ${loadLabel(a.load, a.ex)}`;
+  if (a.type === 'next') return `Reprise du cycle : ${(prog().sessions[a.session] || {}).name || a.session}`;
+  if (a.type === 'split') return a.value ? `Séances de ${a.value} exercices max` : 'Séances complètes';
+  if (a.type === 'program') return `Programme : ${allPrograms()[a.id].name}`;
+  return '';
+}
+function setSplit(v) {
+  const cur = stepAt(), base = cur === 'rest' ? null : sessionOf(cur).base;
+  db.split = v;
+  const r = planOf().rotation, idx = base ? r.findIndex(x => x !== 'rest' && sessionOf(x).base === base) : -1;
+  if (idx >= 0) setCursor(idx);
+}
+async function applyCoach() {
+  const c = db.coachPending; if (!c) return;
+  const ok = c.decisions.filter((_, i) => c.choice[i] === 'yes');
+  for (const d of ok) for (const a of d.actions) {
+    if (a.type === 'program' && allPrograms()[a.id]) db.programId = a.id;
+    else if (a.type === 'split') setSplit(a.value);
+  }
+  const p = prog();
+  for (const d of ok) for (const a of d.actions) {
+    if (a.type === 'swap') {
+      Object.entries(p.sessions).forEach(([sid, s]) => s.exercises.forEach((it, idx) => {
+        const key = `${p.id}:${sid}:${idx}`;
+        if (it.ex === a.from || db.swaps[key] === a.from) db.swaps[key] = a.to;
+      }));
+    } else if (a.type === 'sets') {
+      const cur = (db.adjust[a.ex] && db.adjust[a.ex].sets) || 0;
+      db.adjust[a.ex] = { sets: Math.max(-3, Math.min(3, cur + a.delta)) };
+    } else if (a.type === 'target') db.targets[a.ex] = { load: normLoad(a.ex, a.load) };
+    else if (a.type === 'next' && p.sessions[a.session]) {
+      const r = planOf().rotation, k = r.findIndex(x => x !== 'rest' && sessionOf(x).base === a.session);
+      if (k >= 0) setCursor(k);
+    }
+  }
+  db.cap = { month: c.month, sessionsTarget: c.sessionsTarget, summary: c.summary, items: ok.map(d => ({ title: d.title, detail: d.detail })) };
+  db.bilans[c.reviewed] = dayStr();
+  db.coachPending = null; planCache.clear();
+  await save();
+  location.hash = '#/';
+  toast(`${ok.length} décision${ok.length > 1 ? 's' : ''} appliquée${ok.length > 1 ? 's' : ''}. Cap de ${monthShort(c.month)} en place.`);
+}
+async function copyPrompt(mk, btn) {
+  const text = buildPrompt(mk), t0 = Date.now();
+  btn && btn.classList.add('busy');
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {}
+  await new Promise(r => setTimeout(r, Math.max(0, 700 - (Date.now() - t0))));
+  btn && btn.classList.remove('busy');
+  if (ok) { vib(25); toast('Résumé copié. Colle-le dans ton projet Claude « Coach Fonte Club ».'); return; }
+  await dialog(`<h3>Résumé du mois</h3><p class="mut">Copie ce texte (appui long, Tout sélectionner, Copier).</p>
+    <textarea id="cp" style="min-height:50vh">${h(text)}</textarea>
+    <div class="dlg-actions"><button class="btn-primary" value="ok">Fermer</button></div>`, b => { const t = $('#cp', b); t.focus(); t.select(); });
+}
+async function pasteCoach(mk) {
+  const r = await dialog(`<h3>Réponse du coach</h3><p class="mut">Colle toute la réponse de Claude : l'app y trouve le bloc de décisions.</p>
+    <textarea id="ca" style="min-height:38vh" placeholder="Colle la réponse ici"></textarea>
+    <div class="dlg-actions"><button class="btn-ghost" value="">Annuler</button><button class="btn-primary" value="ok">Lire les décisions</button></div>`);
+  if (r !== 'ok') return;
+  const c = parseCoach($('#ca').value, capMonthFor(mk));
+  if (!c) return alertDlg('Aucun bloc de décisions valide trouvé. Vérifie que la réponse contient le bloc JSON « fonte-club-coach ».');
+  db.coachPending = { ...c, choice: c.decisions.map(() => 'yes'), reviewed: mk };
+  await save(); location.hash = '#/coach';
+}
+
+/* ---------------- Retours visuels : toast, coche, record ---------------- */
+const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+let toastTimer = null;
+function toast(text, actionLabel, fn, ms = 4000) {
+  const t = $('#toast'); if (!t) return;
+  clearTimeout(toastTimer);
+  t.innerHTML = `<span class="grow">${h(text)}</span>${actionLabel ? `<button type="button" class="btn-small">${h(actionLabel)}</button>` : ''}`;
+  t.hidden = false; t.classList.remove('out'); void t.offsetWidth; t.classList.add('in');
+  const b = t.querySelector('button');
+  if (b) b.onclick = () => { hideToast(); vib(10); fn && fn(); };
+  toastTimer = setTimeout(hideToast, ms);
+}
+function hideToast() { const t = $('#toast'); if (!t || t.hidden) return; t.classList.remove('in'); t.classList.add('out'); setTimeout(() => { t.hidden = true; }, 220); }
+function flash(kind) {
+  if (reduced()) return;
+  const d = document.createElement('div');
+  d.className = `flash flash-${kind}`;
+  d.innerHTML = `<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="${kind === 'up' ? 'M26 37V15M17 24l9-9 9 9' : kind === 'down' ? 'M26 15v22M17 28l9 9 9-9' : 'M15 27l7 7 15-16'}"/></svg>`;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 700);
+}
+
+/* ---------------- Vues du coach ---------------- */
+function capCard() {
+  const mk = monthKey(), c = db.cap;
+  if (!c || c.month < mk) {
+    const due = dueBilan();
+    return due ? `<a class="banner acc" href="#/bilan/${due}">${ic('chart')}<span class="grow">Le bilan de ${monthShort(due)} est prêt : 2 minutes avec le coach.</span>${ic('right', 's')}</a>` : '';
+  }
+  const future = c.month > mk, st = monthStats(c.month), target = c.sessionsTarget || 16;
+  const pct = future ? 0 : Math.min(100, Math.round((st.sessions / target) * 100));
+  return `<a class="card liquid-card" href="#/bilan/${future ? mk : c.month}" data-liquid="${pct}" data-lkey="${c.month}">
+    <div class="liquid"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q 25 0 50 6 T 100 6 T 150 6 T 200 6 V12 H0 Z"/></svg></div>
+    <div class="cap-in">
+      <div class="row between"><span class="over" style="color:var(--acc)">Cap de ${monthShort(c.month)}</span><span class="mut num">${future ? 'démarre le 1er' : `${st.sessions}/${target} séances`}</span></div>
+      ${c.items.length ? `<ul class="cap-list">${c.items.map(it => `<li><i class="dot" style="background:var(--acc)"></i><span>${h(it.title)}</span></li>`).join('')}</ul>` : '<p class="mut">Aucune décision retenue : on garde le cap.</p>'}
+    </div></a>`;
+}
+function viewBilan(mk) {
+  if (!/^\d{4}-\d\d$/.test(mk || '')) mk = dueBilan() || monthKey();
+  const st = monthStats(mk), c = db.cap && db.cap.month === mk ? db.cap : null, cur = monthKey();
+  const effW = st.effort ? ((st.effort - 1) / 4) * 100 : 0, forW = st.forme != null ? (st.forme / 2) * 100 : 0;
+  const prof = db.profile, profOk = prof.age && prof.height && prof.weight;
+  const prog3 = st.progress.slice(0, 6).map(x => `<div class="res"><span>${dot(exo(x.ex).group)} ${h(exo(x.ex).name)}</span><span class="mut num">${loadLabel(x.first, x.ex)} → <b style="color:${x.last > x.first ? 'var(--acc)' : 'inherit'}">${loadLabel(x.last, x.ex)}</b></span></div>`).join('');
+  return `<p class="row between"><a href="#/hist" class="row" style="display:inline-flex;gap:4px">${ic('left', 's')} Historique</a>
+      <span class="row" style="gap:6px"><a class="btn btn-icon" href="#/bilan/${addMonths(mk, -1)}" aria-label="Mois précédent">${ic('left', 's')}</a>
+      ${mk < cur ? `<a class="btn btn-icon" href="#/bilan/${addMonths(mk, 1)}" aria-label="Mois suivant">${ic('right', 's')}</a>` : ''}</span></p>
+    <div class="over">Bilan · ${h(monthName(mk))}</div><h1>Ton mois en bref</h1>
+    ${db.bilans[mk] ? `<div class="banner acc">${ic('check', 's')}<span class="grow">Bilan fait le ${fmtDay(db.bilans[mk])}.</span></div>` : ''}
+    <div class="metrics" style="margin-top:0">
+      <div class="glass"><b>${st.sessions}</b><small>séances</small></div>
+      <div class="glass"><b>${st.ups}</b><small>progrès</small></div>
+      <div class="glass"><b style="color:${st.skips ? 'var(--bad)' : 'inherit'}">${st.skips}</b><small>sautées</small></div>
+    </div>
+    <h3>Ressenti</h3>
+    <div class="card">
+      <div class="hbar wide"><span>Effort</span><span class="t"><b style="width:${effW}%;background:var(--acc)"></b></span><span class="v">${st.effort ? EFFORT_LABELS[Math.round(st.effort) - 1] : '—'}</span></div>
+      <div class="hbar wide"><span>Forme</span><span class="t"><b style="width:${forW}%;background:var(--up)"></b></span><span class="v">${st.forme != null ? FORME_LABELS[Math.round(st.forme)] : '—'}</span></div>
+      <p class="mut" style="margin:10px 0 0">${st.pains.length ? `${st.pains.length} gêne${st.pains.length > 1 ? 's' : ''} : ${h(st.pains.map(x => `${x.zone} (${fmtDay(x.day)})`).join(', '))}` : 'Aucune douleur signalée.'}</p>
+    </div>
+    ${c ? `<h3>Cap du mois</h3><div class="card">${c.items.map(it => `<div class="res"><span>${h(it.title)}</span></div>`).join('')}
+      <div class="res"><span>Objectif séances</span><span class="num" style="color:${st.sessions >= c.sessionsTarget ? 'var(--acc)' : 'var(--down)'}">${st.sessions}/${c.sessionsTarget}</span></div></div>` : ''}
+    ${prog3 ? `<h3>Évolution</h3><div class="card">${prog3}</div>` : ''}
+    <h3>Le coach</h3>
+    <div class="card" style="border-style:dashed">
+      <p class="mut" style="margin-top:0">Ce que le résumé contient : séances, charges et ressentis du mois, ton matériel, ton programme et ton profil.</p>
+      ${!profOk ? `<a class="banner warn" href="#/settings" style="margin-bottom:0">${ic('info', 's')}<span class="grow">Complète ton profil (âge, taille, poids) pour des conseils plus justes.</span></a>` : ''}
+    </div>
+    <div class="stack">
+      <button class="full btn-primary" data-act="copyprompt" data-mk="${mk}">${ic('save', 's')} 1. Copier le résumé pour le coach</button>
+      <button class="full" data-act="pastecoach" data-mk="${mk}">${ic('upload', 's')} 2. Coller la réponse du coach</button>
+    </div>
+    <p class="mut" style="text-align:center;font-size:.8rem">Colle le résumé dans ton projet Claude « Coach Fonte Club », puis colle ici sa réponse. Rien ne change sans ta validation.</p>`;
+}
+function viewCoach() {
+  const c = db.coachPending;
+  if (!c) { location.hash = '#/bilan'; return ''; }
+  const n = c.choice.filter(x => x === 'yes').length;
+  return `<div class="over">Retour du coach · ${h(monthShort(c.reviewed))}</div><h1>Les décisions</h1>
+    ${c.summary ? `<p style="color:#c9cfd6">${h(c.summary)}</p>` : ''}
+    ${c.decisions.map((d, i) => `<div class="card" style="border-color:${c.choice[i] === 'yes' ? 'rgba(125,211,176,.45)' : 'var(--stroke)'}">
+      <div class="row" style="align-items:baseline"><span class="num" style="color:var(--acc);font-weight:700">${i + 1}</span>
+        <div class="grow"><b style="font-weight:600">${h(d.title)}</b>
+          ${d.detail ? `<p style="margin:2px 0;color:#c9cfd6;font-size:.9rem">${h(d.detail)}</p>` : ''}
+          ${d.why ? `<p class="mut" style="margin:2px 0;font-size:.82rem">Pourquoi : ${h(d.why)}</p>` : ''}
+          ${d.actions.length ? `<p class="mut" style="margin:4px 0 0;font-size:.8rem">${d.actions.map(a => `${ic('right', 's')} ${h(actionLabel(a))}`).join('<br>')}</p>` : '<p class="mut" style="margin:4px 0 0;font-size:.8rem">Conseil : rien ne change dans l\'app.</p>'}
+        </div></div>
+      <div class="seg ${c.choice[i] === 'yes' ? 'acc' : ''}" data-seg="dec-${i}" style="margin-top:10px">
+        <button data-act="coachdec" data-i="${i}" data-v="no" class="${c.choice[i] === 'no' ? 'on' : ''}">Refuser</button>
+        <button data-act="coachdec" data-i="${i}" data-v="yes" class="${c.choice[i] === 'yes' ? 'on' : ''}">Valider</button>
+      </div></div>`).join('')}
+    <p class="mut" style="text-align:center">Les décisions validées deviennent le cap de ${h(monthShort(c.month))}.</p>
+    <button class="btn-big" data-act="coachapply">${n ? `Appliquer ${n} décision${n > 1 ? 's' : ''}` : 'Ne rien changer'}</button>
+    <div style="text-align:center"><button class="btn-link" data-act="coachdrop">Ignorer cette réponse</button></div>`;
 }
 
 /* ---------------- Vues ---------------- */
@@ -637,9 +1012,9 @@ function viewHome() {
       <div class="row between"><span class="over">${did ? 'Prochaine séance' : 'Séance du jour'}</span>${skipped ? `<span class="tag" style="background:rgba(255,122,133,.15);color:var(--bad)">sautée ${skipped}×</span>` : ''}</div>
       <h2 style="margin-top:6px">${h(sessionTitle(s))}</h2>
       ${sessionOver(s) ? `<p class="mut">${h(sessionOver(s))}</p>` : ''}
-      <ul class="list preview">${items.map(it => `<li>${dot(exo(it.ex).group)}<span class="grow">${h(exo(it.ex).name)}</span><span class="sr">${setsLabel(it)} × ${repsLabel(it, it.ex)}</span></li>`).join('')}</ul>
+      <ul class="list preview">${items.map(it => `<li>${dot(exo(it.ex).group)}<span class="grow">${h(exo(it.ex).name)}</span><span class="sr">${setsLabel(it)} × ${repsLabel(it, it.ex)}${effLoad(it.ex) != null || isLvl(it.ex) ? ` · ${loadLabel(effLoad(it.ex), it.ex)}` : ''}</span></li>`).join('')}</ul>
       <button class="btn-big" data-act="start" data-sid="${h(sid)}">${ic('play', 's')} Commencer</button>
-      <div style="text-align:center"><button class="btn-link" data-act="skip">Sauter cette séance</button></div>
+      <div style="text-align:center;margin-top:6px"><button class="btn-link hold" data-hold="skip" data-ms="1400" data-confirm="Sauter cette séance ? Elle sera comptée comme sautée."><span class="hold-fill"></span><span class="hold-txt">Maintenir pour sauter la séance</span></button></div>
     </div>`;
   }
   let up = '';
@@ -649,7 +1024,7 @@ function viewHome() {
     up += `<li><span class="mut num" style="width:18px">${k}</span>${x === 'rest' ? `<span class="grow mut">Repos</span>` : `<span class="grow">${h(sessionTitle(sessionOf(x)))}</span>`}</li>`;
   }
   return `<div class="over" style="margin-top:6px">${h(date)}</div><h1>${APP_NAME}</h1>
-    ${banners()}${hero}
+    ${banners()}${capCard()}${hero}
     <div class="card">${weekStrip()}</div>
     <h3>Ensuite</h3><div class="card" style="padding:4px 16px"><ul class="list">${up}</ul></div>`;
 }
@@ -664,7 +1039,7 @@ async function viewRun(i) {
   const done = Object.keys(cur.results).length, sug = !res ? suggestion(id) : null;
   const segs = items.map((_, k) => `<a href="#/run/${k}" class="${cur.results[k] ? cur.results[k].status : ''} ${k === i ? 'cur' : ''}"></a>`).join('');
   const stMap = { done: ['st-done', 'check', 'Fait'], up: ['st-up', 'up', 'Amélioré'], down: ['st-down', 'down', 'Moins'] };
-  const st = res && stMap[res.status] ? `<div class="status ${stMap[res.status][0]}">${ic(stMap[res.status][1], 's')} ${stMap[res.status][2]}${res.kind === 'reps' ? ' (reps)' : ''} · ${loadLabel(res.load, id)}${res.reps ? ' · ' + h(res.reps) : ''}</div>` : '';
+  const st = res && stMap[res.status] ? `<div class="status ${stMap[res.status][0]}">${ic(stMap[res.status][1], 's')} ${stMap[res.status][2]}${res.kind === 'reps' ? ' (reps)' : ''} · ${loadLabel(res.load, id)}${res.reps ? ' · ' + h(res.reps) : ''}${res.pr ? ' <span class="tag pr">Record</span>' : ''}</div>` : '';
   const sub = it.ex !== it.orig ? `<div class="banner">${ic('swap', 's')}<span class="grow mut">Remplace ${h(exo(it.orig).name)}${it.sub ? ' (matériel absent)' : ''}</span></div>` : '';
   const miss = it.missing ? `<div class="banner bad">${ic('warn', 's')}<span class="grow">Matériel manquant. Choisis une variante.</span></div>` : '';
 
@@ -678,14 +1053,14 @@ async function viewRun(i) {
     ${mediaBlock(id, url)}
     <div class="row" style="margin-top:16px;align-items:flex-start">
       <div class="grow"><h1 style="margin:0">${h(e.name)}</h1>
-        <div class="groups" style="margin-top:6px"><span data-muscle="${h(e.group)}">${dot(e.group)}${h(g.label)}</span>${e.page ? `<span class="mut">${ic('book', 's')} p. ${h(e.page)}</span>` : ''}${e.uni ? '<span class="tag">Unilatéral · par côté</span>' : ''}</div></div>
+        <div class="groups" style="margin-top:6px"><span data-muscle="${h(e.group)}">${dot(e.group)}${h(g.label)}</span>${e.page ? `<span class="mut">${ic('book', 's')} p. ${h(e.page)}</span>` : ''}${e.uni ? '<span class="tag">Unilatéral · par côté</span>' : ''}${isLvl(id) ? '<span class="tag">Machine · niveaux</span>' : ''}${it.adjusted ? `<span class="tag">${it.adjusted > 0 ? '+' : ''}${it.adjusted} série · coach</span>` : ''}</div></div>
       <button class="btn-icon" data-act="swap" data-i="${i}" aria-label="Variante">${ic('swap', 's')}</button>
     </div>
     ${sub}${miss}
     <div class="metrics">
       <div class="glass"><b>${setsLabel(it)}</b><small>séries</small></div>
       <div class="glass"><b>${repsLabel(it, id)}</b><small>${unit(id) ? 'secondes' : 'reps'}</small></div>
-      <div class="glass"><b>${loadLabel(eff, id)}</b><small>${repriseFactor() < 1 && base != null ? `base ${base}` : 'charge'}</small></div>
+      <div class="glass"><b data-roll="${h(id)}">${loadLabel(eff, id)}</b><small>${repriseFactor() < 1 && base != null ? `base ${isLvl(id) ? 'niv. ' + base : base}` : isLvl(id) ? 'niveau' : 'charge'}</small></div>
     </div>
     ${sug ? `<div class="banner acc">${ic('up', 's')}<span class="grow">${sug.text}</span>${sug.load != null ? `<button class="btn-small btn-primary" data-act="applysug" data-id="${h(id)}" data-l="${sug.load}">Appliquer</button>` : ''}</div>` : ''}
     ${tips ? `<div class="tip">${h(tips)}</div>` : ''}
@@ -704,20 +1079,41 @@ async function viewRun(i) {
 function viewEnd() {
   const cur = db.current; if (!cur) { location.hash = '#/'; return ''; }
   const s = curSession(), items = curItems();
+  const f = cur.feel || (cur.feel = { effort: null, forme: null, pain: null, zone: null, note: '' });
   const icn = { done: ['check', 'var(--acc)'], up: ['up', 'var(--up)'], down: ['down', 'var(--down)'] };
   const rows = items.map((it, i) => {
     const r = cur.results[i], x = r && icn[r.status];
     return `<div class="res"><a href="#/run/${i}" class="k" style="color:inherit"><span style="color:${x ? x[1] : 'var(--mut)'}">${ic(x ? x[0] : 'x', 's')}</span>${h(exo(it.ex).name)}</a>
-      <span class="mut">${r ? loadLabel(r.load, it.ex) : 'non fait'}</span></div>`;
+      <span class="mut">${r ? loadLabel(r.load, it.ex) : 'non fait'}${r && r.pr ? ' <span class="tag pr">Record</span>' : ''}</span></div>`;
   }).join('');
   const nUp = Object.values(cur.results).filter(r => r.status === 'up').length, nDone = Object.keys(cur.results).length;
-  return `<h1>Fin de séance</h1>
-    <div class="card hero"><h2>${h(sessionTitle(s))}</h2><p class="mut">${nDone}/${items.length} exercices · ${nUp} progrès</p></div>
+  const btn = (k, v, label, on) => `<button data-act="feel" data-k="${k}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}">${label}</button>`;
+  return `<div class="over">Fin de séance</div><h1>${nUp ? 'Bien joué, ça progresse.' : 'Bien joué.'}</h1>
+    <p class="mut" style="margin-top:-6px">${h(sessionTitle(s))} · ${nDone}/${items.length} exercices${nUp ? ` · ${nUp} progrès` : ''}</p>
     <div class="card">${rows}</div>
+    <h3>3 questions · 10 secondes</h3>
+    <div class="card">
+      <b style="font-weight:600">Effort global</b>
+      <p class="mut" style="margin:2px 0 10px">${f.effort ? EFFORT_HINTS[f.effort - 1] : 'Combien de reps restait-il en réserve ?'}</p>
+      <div class="seg acc seg5" data-seg="effort">${EFFORT_LABELS.map((l, k) => btn('effort', k + 1, `<b class="num">${k + 1}</b><small>${l}</small>`, f.effort === k + 1)).join('')}</div>
+    </div>
+    <div class="card">
+      <b style="font-weight:600">Forme du jour</b>
+      <p class="mut" style="margin:2px 0 10px">Sommeil et énergie, en un mot.</p>
+      <div class="seg acc" data-seg="forme">${FORME_LABELS.map((l, k) => btn('forme', k, l, f.forme === k)).join('')}</div>
+    </div>
+    <div class="card">
+      <b style="font-weight:600">Douleur ou gêne ?</b>
+      <p class="mut" style="margin:2px 0 10px">Pas les courbatures : une gêne articulaire ou inhabituelle.</p>
+      <div class="seg ${f.pain ? 'warn' : 'acc'}" data-seg="pain">${btn('pain', 0, 'Non', f.pain === false)}${btn('pain', 1, 'Oui', f.pain === true)}</div>
+      ${f.pain ? `<div class="chips-row">${ZONES.map(z => `<button data-act="feel" data-k="zone" data-v="${h(z)}" class="chip-btn ${f.zone === z ? 'on' : ''}" aria-pressed="${f.zone === z}">${h(z)}</button>`).join('')}</div>` : ''}
+    </div>
+    <label for="feel-note">Une remarque ? (facultatif)</label>
+    <input id="feel-note" data-feel-note maxlength="200" value="${h(f.note || '')}" placeholder="ex. poulie qui accroche au niveau 9">
     <button class="btn-big" data-act="finish">Valider la séance</button>
-    <div class="row" style="margin-top:10px">
-      <button class="grow" data-go="0">${ic('left', 's')} Revenir</button>
-      <button class="grow btn-danger" data-act="cancel">Annuler</button>
+    <div class="stack" style="margin-top:10px">
+      <button class="full" data-go="0">${ic('left', 's')} Revenir aux exercices</button>
+      <button class="full btn-danger hold" data-hold="cancel" data-ms="1200" data-confirm="Annuler la séance ? Rien ne sera enregistré."><span class="hold-fill"></span><span class="hold-txt">Maintenir pour annuler la séance</span></button>
     </div>`;
 }
 
@@ -770,13 +1166,13 @@ function viewProg() {
 }
 
 async function viewExo(id) {
-  const e = exo(id), g = GROUPS[e.group] || {}, url = await photoURL(id), hist = exHistory(id), pts = hist.filter(r => r.load != null);
+  const e = exo(id), g = GROUPS[e.group] || {}, url = await photoURL(id), hist = exHistory(id), pts = hist.filter(r => r.load != null && (r.unit || 'kg') === unitOf(id));
   let spark = '';
   if (pts.length >= 2) {
     const ys = pts.map(p => p.load), mn = Math.min(...ys), mx = Math.max(...ys), W = 300, H = 60;
     const xy = pts.map((p, k) => `${(k / (pts.length - 1)) * W},${H - 6 - ((p.load - mn) / ((mx - mn) || 1)) * (H - 12)}`).join(' ');
     spark = `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${xy}" fill="none" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
-      <p class="mut">${mn} → ${ys[ys.length - 1]} kg · max ${mx}</p>`;
+      <p class="mut">${loadLabel(mn, id)} → ${loadLabel(ys[ys.length - 1], id)} · max ${loadLabel(mx, id)}</p>`;
   }
   const icn = { done: 'check', up: 'up', down: 'down' }, miss = missingEquip(id);
   return `<p><a href="#/prog" data-act="back" class="row" style="display:inline-flex;gap:4px">${ic('left', 's')} Retour</a></p>
@@ -787,10 +1183,15 @@ async function viewExo(id) {
     <div class="card switch"><span>Disponible<br><span class="mut">${(e.req || []).length ? h(e.req.map(r => EQUIPMENT[r] || r).join(' · ')) : 'Sans matériel'}${miss.length ? ' — manque : ' + h(miss.map(k => EQUIPMENT[k]).join(', ')) : ''}</span></span>
       <input type="checkbox" data-act="avail" data-id="${h(id)}" ${available(id) ? 'checked' : ''}></div>
     <div class="card">
-      <label style="margin-top:0">Charge de référence${isPdc(id) ? ' (lest en kg)' : ''}</label>
-      <div class="stepper"><button type="button" data-act="tg" data-d="-1">−</button>
-        <input type="number" inputmode="decimal" step="0.5" id="tg-in" value="${baseLoad(id) ?? ''}" placeholder="—">
-        <button type="button" data-act="tg" data-d="1">+</button></div>
+      <label style="margin-top:0">Unité</label>
+      <div class="seg" data-seg="unit-${h(id)}">
+        <button data-act="unit" data-id="${h(id)}" data-v="kg" class="${!isLvl(id) ? 'on' : ''}">Kilos</button>
+        <button data-act="unit" data-id="${h(id)}" data-v="niv" class="${isLvl(id) ? 'on' : ''}">Niveaux machine</button>
+      </div>
+      <label>Charge de référence${isLvl(id) ? ` (niveau 1 à ${LEVEL_MAX})` : isPdc(id) ? ' (lest en kg)' : ''}</label>
+      <div class="stepper"><button type="button" data-act="tg" data-id="${h(id)}" data-d="-1" aria-label="Moins">−</button>
+        <input type="number" inputmode="decimal" step="${isLvl(id) ? 1 : 0.5}" id="tg-in" value="${baseLoad(id) ?? ''}" placeholder="—">
+        <button type="button" data-act="tg" data-id="${h(id)}" data-d="1" aria-label="Plus">+</button></div>
       <button class="btn-small full" data-act="tgsave" data-id="${h(id)}">Enregistrer</button>
     </div>
     <h3>Progression</h3>
@@ -809,14 +1210,18 @@ function viewExos() {
   Object.entries(all).forEach(([k, v]) => (byG[v.group] = byG[v.group] || []).push(k));
   const nOk = Object.keys(all).filter(available).length;
   return `<p><a href="#/settings" class="row" style="display:inline-flex;gap:4px">${ic('left', 's')} Réglages</a></p><h1>Exercices</h1>
-    <p class="mut">${nOk}/${Object.keys(all).length} disponibles. Ce qui est désactivé est remplacé automatiquement dans les programmes.</p>
+    <p class="mut">${nOk}/${Object.keys(all).length} disponibles. Ce qui est désactivé est remplacé automatiquement dans les programmes.
+      Sur la machine, choisis comment tu fais l'exercice : en kilos ou en niveaux (1 à ${LEVEL_MAX}). Sinon, l'app te le demande la première fois.</p>
     ${Object.keys(GROUPS).filter(g => byG[g]).map(g => `
       <h3 class="row" style="gap:8px">${dot(g)}${GROUPS[g].label}</h3>
       <div class="card" style="padding:0 16px">${byG[g].map(k => {
         const miss = missingEquip(k), forced = k in db.overrides;
         return `<div class="switch line"><a href="#/exo/${h(k)}" style="color:inherit" class="grow">${h(all[k].name)}
           ${miss.length && !forced ? `<br><span class="mut">manque : ${h(miss.map(m => EQUIPMENT[m]).join(', '))}</span>` : forced ? '<br><span class="mut">réglé manuellement</span>' : ''}</a>
-          <input type="checkbox" data-act="avail" data-id="${h(k)}" ${available(k) ? 'checked' : ''}></div>`;
+          <input type="checkbox" data-act="avail" data-id="${h(k)}" ${available(k) ? 'checked' : ''}></div>
+          ${isMachine(k) && available(k) ? `<div class="seg mini" data-seg="u-${h(k)}" style="margin:-4px 0 10px">
+            <button data-act="unit" data-id="${h(k)}" data-v="kg" class="${db.units[k] === 'kg' ? 'on' : ''}">Kilos</button>
+            <button data-act="unit" data-id="${h(k)}" data-v="niv" class="${db.units[k] === 'niv' ? 'on' : ''}">Niveaux</button></div>` : ''}`;
       }).join('')}</div>`).join('')}`;
 }
 
@@ -866,7 +1271,8 @@ function viewHist() {
     </details>`;
   }).join('');
   return `<h1>Historique</h1>
-    <h3 style="margin-top:0">30 derniers jours</h3>
+    <a class="card row" href="#/bilan" style="color:inherit;padding:14px 16px">${ic('chart')}<span class="grow"><b style="font-weight:600">Bilan du mois</b><br><span class="mut">Résumé pour le coach et ses décisions</span></span>${ic('right', 's')}</a>
+    <h3>30 derniers jours</h3>
     <div class="metrics" style="margin-top:0">
       <div class="glass"><b>${nS}</b><small>séances</small></div>
       <div class="glass"><b>${ups}</b><small>progrès</small></div>
@@ -885,7 +1291,7 @@ async function viewSettings() {
 
     <h3>Format des séances</h3>
     <div class="card">
-      <div class="seg">${[[0, 'Complètes'], [2, '2 ex.'], [3, '3 ex.'], [4, '4 ex.']].map(([v, l]) => `<button data-act="split" data-v="${v}" class="${db.split === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="seg" data-seg="split">${[[0, 'Complètes'], [2, '2 ex.'], [3, '3 ex.'], [4, '4 ex.']].map(([v, l]) => `<button data-act="split" data-v="${v}" class="${db.split === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <p class="mut" style="margin-top:10px">${db.split ? `Chaque séance du programme est découpée en parties de ${db.split} exercices max. Une partie par entraînement, dans l'ordre : tout le programme est couvert, rien n'est sauté.` : 'Séances complètes, avec les jours de repos du programme.'}</p>
     </div>
 
@@ -903,27 +1309,40 @@ async function viewSettings() {
       <div class="switch"><span>Mode reprise<br><span class="mut">Après une pause : charges réduites qui remontent chaque semaine</span></span>
         <input type="checkbox" data-act="reprise" ${db.reprise.active ? 'checked' : ''}></div>
       <label>Durée</label>
-      <div class="seg">${[2, 3, 4].map(v => `<button data-act="repweeks" data-v="${v}" class="${db.repriseWeeks === v ? 'on' : ''}">${v} semaines</button>`).join('')}</div>
+      <div class="seg" data-seg="rep">${[2, 3, 4].map(v => `<button data-act="repweeks" data-v="${v}" class="${db.repriseWeeks === v ? 'on' : ''}">${v} semaines</button>`).join('')}</div>
       <p class="mut" style="margin-top:10px">${repriseSteps().map((f, k) => `Sem. ${k + 1} : ${Math.round(f * 100)} %`).join(' · ')} · puis 100 %.<br>
         Exemple : 40 kg habituels → ${round05(40 * repriseSteps()[0])} kg la 1re semaine.</p>
       ${db.reprise.active ? `<div class="banner acc" style="margin-bottom:0">${ic('repeat', 's')}<span class="grow">En cours : semaine ${repriseWeek() + 1}/${repriseSteps().length} · ${Math.round(repriseFactor() * 100)} %</span></div>
         <div class="row" style="margin-top:8px"><button class="btn-small grow" data-act="rep" data-d="-1">${ic('left', 's')} Palier</button><button class="btn-small grow" data-act="rep" data-d="1">Palier ${ic('right', 's')}</button></div>` : ''}
       <label>Plus petit écart de charge possible avec tes disques</label>
-      <div class="seg">${[1, 1.25, 2, 2.5, 5].map(v => `<button data-act="step" data-v="${v}" class="${db.step == v ? 'on' : ''}">${String(v).replace('.', ',')}</button>`).join('')}</div>
-      <p class="mut" style="margin-top:10px">Monte d'abord les reps. Après ${STREAK_FOR_LOAD_UP} séances validées à la même charge, l'app propose d'augmenter (×2 pour les jambes).</p>
+      <div class="seg" data-seg="step">${[1, 1.25, 2, 2.5, 5].map(v => `<button data-act="step" data-v="${v}" class="${db.step == v ? 'on' : ''}">${String(v).replace('.', ',')}</button>`).join('')}</div>
+      <p class="mut" style="margin-top:10px">Monte d'abord les reps. Après ${STREAK_FOR_LOAD_UP} séances validées à la même charge, l'app propose d'augmenter (×2 pour les jambes). Sur la machine à niveaux : après ${STREAK_FOR_LEVEL} séances, elle propose de tenter le niveau suivant sur la 1re série.</p>
+    </div>
+
+    <h3>Profil pour le coach</h3>
+    <div class="card">
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <div><label for="pf-age" style="margin-top:0">Âge</label><input id="pf-age" data-prof="age" inputmode="numeric" maxlength="3" value="${h(db.profile.age)}"></div>
+        <div><label for="pf-h" style="margin-top:0">Taille (cm)</label><input id="pf-h" data-prof="height" inputmode="numeric" maxlength="4" value="${h(db.profile.height)}"></div>
+        <div><label for="pf-w" style="margin-top:0">Poids (kg)</label><input id="pf-w" data-prof="weight" inputmode="decimal" maxlength="5" value="${h(db.profile.weight)}"></div>
+      </div>
+      <label for="pf-goal">Objectif</label>
+      <input id="pf-goal" data-prof="goal" maxlength="160" value="${h(db.profile.goal)}">
+      <p class="mut" style="margin-bottom:0">Reste sur ton téléphone. N'apparaît que dans le résumé que tu copies pour le coach.</p>
     </div>
 
     <h3>Sauvegarde</h3>
     <div class="card stack">
       <p class="mut" style="margin:0">Dernier export : ${db.lastExport ? new Date(db.lastExport).toLocaleString('fr-FR') : 'jamais'} · ${nPhotos} photo(s) perso</p>
-      <button class="full btn-primary" data-act="export" data-p="1">${ic('save', 's')} Exporter</button>
+      <button class="full btn-primary" data-act="export" data-p="1" style="position:relative">${ic('save', 's')} Exporter</button>
       <button class="full" data-act="export" data-p="0">Exporter sans photos</button>
       <button class="full" data-act="import">${ic('upload', 's')} Importer</button>
       ${persisted === false ? '<button class="full btn-ghost" data-act="persist">Protéger le stockage</button>' : ''}
     </div>
 
     <h3>Données</h3>
-    <div class="card"><button class="full btn-danger" data-act="reset">${ic('trash', 's')} Tout effacer</button></div>
+    <div class="card"><button class="full btn-danger hold" data-hold="reset" data-ms="3000" data-confirm="Tout effacer ? Historique, charges et photos seront supprimés."><span class="hold-fill"></span><span class="hold-txt">${ic('trash', 's')} Maintenir 3 s pour tout effacer</span></button>
+      <p class="mut" style="margin-bottom:0;font-size:.8rem">Pense à exporter avant.</p></div>
     <p class="mut" style="text-align:center;font-size:.78rem">${APP_NAME} · version ${h(await appVersion())}<br>Photos : Free Exercise DB (domaine public), retouchées<br>
       <button class="btn-link" data-act="checkupdate">Rechercher une mise à jour</button></p>`;
 }
@@ -978,8 +1397,58 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('[data-musc
 
 /* ---------------- Routeur ---------------- */
 function renderTabs(tab) {
-  const t = [['home', '#/', 'Aujourd\'hui', 'home'], ['prog', '#/prog', 'Programme', 'list'], ['hist', '#/hist', 'Historique', 'chart'], ['settings', '#/settings', 'Réglages', 'sliders']];
-  $('#tabs').innerHTML = t.map(([k, href, label, icon]) => `<a href="${href}" class="${k === tab ? 'on' : ''}">${ic(icon)}${label}</a>`).join('');
+  const nav = $('#tabs');
+  if (!nav.querySelector('.tpill')) {
+    const t = [['home', '#/', 'Aujourd\'hui', 'home'], ['prog', '#/prog', 'Programme', 'list'], ['hist', '#/hist', 'Historique', 'chart'], ['settings', '#/settings', 'Réglages', 'sliders']];
+    nav.innerHTML = '<span class="tpill" aria-hidden="true"></span>' + t.map(([k, href, label, icon]) => `<a href="${href}" data-tab="${k}">${ic(icon)}${label}</a>`).join('');
+  }
+  let on = null;
+  nav.querySelectorAll('a').forEach(a => { const x = a.dataset.tab === tab; a.classList.toggle('on', x); if (x) on = a; });
+  const pill = nav.querySelector('.tpill');
+  if (on && on.offsetWidth) { pill.style.left = on.offsetLeft + 'px'; pill.style.width = on.offsetWidth + 'px'; pill.style.opacity = 1; }
+}
+/* Pastille qui glisse dans les sélecteurs (.seg) */
+const segMem = {};
+function glideSegs() {
+  document.querySelectorAll('.seg[data-seg]').forEach(seg => {
+    let pill = seg.querySelector('.spill');
+    if (!pill) { pill = document.createElement('span'); pill.className = 'spill'; pill.setAttribute('aria-hidden', 'true'); seg.prepend(pill); }
+    const on = seg.querySelector('button.on'), key = seg.dataset.seg;
+    if (!on) { pill.style.opacity = 0; delete segMem[key]; return; }
+    const to = { l: on.offsetLeft, t: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight }, from = segMem[key];
+    const put = p => { pill.style.left = p.l + 'px'; pill.style.top = p.t + 'px'; pill.style.width = p.w + 'px'; pill.style.height = p.h + 'px'; };
+    pill.style.opacity = 1;
+    if (from && !reduced()) { pill.style.transition = 'none'; put(from); void pill.offsetWidth; pill.style.transition = ''; }
+    put(to); segMem[key] = to;
+  });
+}
+const rollMem = {}, liquidMem = {};
+function afterRender() {
+  glideSegs();
+  // reflet de chargement tant que l'illustration n'est pas là
+  document.querySelectorAll('.media > img:first-child').forEach(img => {
+    if (img.complete) return;
+    const m = img.closest('.media'); m.classList.add('loading');
+    const done = () => m.classList.remove('loading');
+    img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true });
+  });
+  // chiffre qui défile quand la charge change
+  document.querySelectorAll('[data-roll]').forEach(el => {
+    const k = el.dataset.roll, v = el.textContent;
+    if (rollMem[k] != null && rollMem[k] !== v && !reduced()) { el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll'); }
+    rollMem[k] = v;
+  });
+  // remplissage liquide du cap du mois
+  document.querySelectorAll('.liquid-card').forEach(card => {
+    const lq = card.querySelector('.liquid'), to = Number(card.dataset.liquid) || 0, key = card.dataset.lkey;
+    let from = liquidMem[key];
+    if (from == null) { try { from = Number(localStorage.getItem('fc-liq-' + key)); } catch (_) { from = 0; } }
+    if (!isFinite(from)) from = 0;
+    lq.style.transition = 'none'; lq.style.height = (reduced() ? to : from) + '%'; void lq.offsetWidth; lq.style.transition = '';
+    requestAnimationFrame(() => { lq.style.height = to + '%'; });
+    if (from !== to && !reduced()) lq.classList.add('wavy');
+    liquidMem[key] = to; try { localStorage.setItem('fc-liq-' + key, String(to)); } catch (_) {}
+  });
 }
 async function render() {
   const [, route, arg] = (location.hash || '#/').split('/');
@@ -997,6 +1466,8 @@ async function render() {
   else if (route === 'progs') html = viewProgs();
   else if (route === 'hist') html = viewHist();
   else if (route === 'settings') html = await viewSettings();
+  else if (route === 'bilan') html = viewBilan(arg);
+  else if (route === 'coach') html = viewCoach();
   else html = viewHome();
   const y = window.scrollY, app = $('#app');
   app.innerHTML = html;
@@ -1008,7 +1479,8 @@ async function render() {
     app.classList.remove('v-enter', 'slide-l', 'slide-r'); void app.offsetWidth; app.classList.add(cls);
   }
   render.lastRoute = route; render.lastIdx = idx;
-  renderTabs({ prog: 'prog', progs: 'prog', exo: 'prog', hist: 'hist', settings: 'settings', exos: 'settings' }[route] || 'home');
+  renderTabs({ prog: 'prog', progs: 'prog', exo: 'prog', hist: 'hist', bilan: 'hist', coach: 'hist', settings: 'settings', exos: 'settings' }[route] || 'home');
+  afterRender();
   if (render.keep) { window.scrollTo(0, y); render.keep = false; } else window.scrollTo(0, 0);
 }
 function rerenderInPlace() { render.keep = true; return render(); }
@@ -1017,41 +1489,79 @@ async function keepAwake() { try { if (!wakeLock && 'wakeLock' in navigator) { w
 function releaseAwake() { try { wakeLock && wakeLock.release(); } catch (_) {} wakeLock = null; }
 
 /* ---------------- Événements ---------------- */
+let lastPt = null;
+document.addEventListener('pointerdown', e => { lastPt = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+/* Maintenir pour confirmer : se remplit, se vide si on lâche trop tôt */
+let holdT = null, holdEl = null;
+async function runHold(kind) {
+  if (kind === 'skip') skipSession();
+  else if (kind === 'cancel') { db.current = null; await save(); location.hash = '#/'; toast('Séance annulée.'); }
+  else if (kind === 'reset') { db = DEFAULT_DB(); await save(); await idb.clear('photos'); photoCache = {}; planCache.clear(); location.hash = '#/'; render(); toast('Toutes les données ont été effacées.'); }
+}
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-hold]'); if (!b) return;
+  const ms = Number(b.dataset.ms) || 1200;
+  holdEl = b; b.style.setProperty('--ms', ms + 'ms'); b.classList.add('holding'); vib(8);
+  holdT = setTimeout(() => { b.classList.remove('holding'); holdEl = null; vib(60); runHold(b.dataset.hold); }, ms);
+});
+const holdEnd = () => { if (!holdEl) return; clearTimeout(holdT); holdEl.classList.remove('holding'); holdEl = null; };
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, holdEnd, true));
+document.addEventListener('pointermove', e => {
+  if (!holdEl) return;
+  const r = holdEl.getBoundingClientRect();
+  if (e.clientX < r.left - 20 || e.clientX > r.right + 20 || e.clientY < r.top - 20 || e.clientY > r.bottom + 20) holdEnd();
+}, true);
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });
+
 document.addEventListener('click', async ev => {
+  const hb = ev.target.closest('[data-hold]');
+  if (hb) { if (ev.detail === 0 && await confirmDlg('Confirmer', h(hb.dataset.confirm || ''), 'Confirmer', true)) runHold(hb.dataset.hold); return; }
   const go = ev.target.closest('[data-go]');
   if (go) { location.hash = go.dataset.go === 'end' ? '#/end' : `#/run/${go.dataset.go}`; return; }
   const el = ev.target.closest('[data-act]');
   if (!el || el.tagName === 'INPUT') return;
   const a = el.dataset.act;
   if (a === 'start') startSession(el.dataset.sid);
-  else if (a === 'skip') skipSession();
   else if (a === 'skiprest') { setCursor(cursor() + 1); await save(); render(); }
   else if (a === 'mark') mark(Number(el.dataset.i), el.dataset.s);
   else if (a === 'swap') swapDialog(Number(el.dataset.i));
-  else if (a === 'applysug') { db.targets[el.dataset.id] = { load: Number(el.dataset.l) }; await save(); vib(30); rerenderInPlace(); }
+  else if (a === 'applysug') { db.targets[el.dataset.id] = { load: normLoad(el.dataset.id, Number(el.dataset.l)) }; await save(); vib(30); rerenderInPlace(); }
+  else if (a === 'feel') {
+    const f = db.current && (db.current.feel || (db.current.feel = {})); if (!f) return;
+    const k = el.dataset.k, v = el.dataset.v;
+    if (k === 'effort') f.effort = Number(v);
+    else if (k === 'forme') f.forme = Number(v);
+    else if (k === 'pain') { f.pain = v === '1'; if (!f.pain) f.zone = null; }
+    else if (k === 'zone') f.zone = f.zone === v ? null : v;
+    vib(8); await save(); rerenderInPlace();
+  }
+  else if (a === 'unit') { db.units[el.dataset.id] = el.dataset.v; vib(8); await save(); rerenderInPlace(); }
+  else if (a === 'copyprompt') copyPrompt(el.dataset.mk, el);
+  else if (a === 'pastecoach') pasteCoach(el.dataset.mk);
+  else if (a === 'coachdec') { if (db.coachPending) { db.coachPending.choice[Number(el.dataset.i)] = el.dataset.v; vib(8); await save(); rerenderInPlace(); } }
+  else if (a === 'coachapply') applyCoach();
+  else if (a === 'coachdrop') { if (await confirmDlg('Ignorer cette réponse ?', 'Aucune décision ne sera appliquée.', 'Ignorer', true)) { db.coachPending = null; await save(); location.hash = '#/bilan'; } }
   else if (a === 'leave') location.hash = '#/';
   else if (a === 'back') { ev.preventDefault(); history.length > 1 ? history.back() : (location.hash = '#/prog'); }
   else if (a === 'finish') finishSession();
-  else if (a === 'cancel') { if (await confirmDlg('Annuler la séance ?', 'Rien ne sera enregistré dans l\'historique.', 'Annuler la séance', true)) { db.current = null; await save(); location.hash = '#/'; } }
   else if (a === 'photo') photoMenu(el.dataset.id);
   else if (a === 'setcursor') {
     const k = Number(el.dataset.k), sid = planOf().rotation[k];
     if (await confirmDlg('Reprendre le cycle ici ?', `La prochaine séance sera « ${h(sid === 'rest' ? 'Repos' : sessionTitle(sessionOf(sid)))} ».`, 'Confirmer')) { setCursor(k); await save(); location.hash = '#/'; }
   }
-  else if (a === 'tg') { const i = $('#tg-in'); i.value = Math.max(0, round05((parseFloat(i.value) || 0) + Number(el.dataset.d) * db.step)); }
-  else if (a === 'tgsave') { const v = parseFloat($('#tg-in').value); db.targets[el.dataset.id] = { load: isNaN(v) ? null : v }; await save(); vib(20); alertDlg('Charge enregistrée.'); }
-  else if (a === 'tipsave') { db.tips[el.dataset.id] = $('#tips-in').value.trim(); await save(); vib(20); alertDlg('Notes enregistrées.'); }
+  else if (a === 'tg') {
+    const i = $('#tg-in'), id = el.dataset.id, v = (parseFloat(i.value) || 0) + Number(el.dataset.d) * (isLvl(id) ? 1 : db.step);
+    i.value = isLvl(id) ? Math.max(1, Math.min(LEVEL_MAX, Math.round(v))) : Math.max(0, round05(v));
+  }
+  else if (a === 'tgsave') { const v = parseFloat($('#tg-in').value), id = el.dataset.id; db.targets[id] = { load: isNaN(v) ? null : normLoad(id, v) }; await save(); vib(20); toast('Charge enregistrée.'); }
+  else if (a === 'tipsave') { db.tips[el.dataset.id] = $('#tips-in').value.trim(); await save(); vib(20); toast('Notes enregistrées.'); }
   else if (a === 'dellog') { if (await confirmDlg('Supprimer cette entrée ?', 'Elle disparaît de l\'historique.', 'Supprimer', true)) { db.logs = db.logs.filter(l => l.id !== el.dataset.id); await save(); rerenderInPlace(); } }
   else if (a === 'setprog') { if (db.current) return alertDlg('Termine ou annule la séance en cours d\'abord.'); db.programId = el.dataset.id; await save(); location.hash = '#/prog'; }
   else if (a === 'delprog') { ev.stopPropagation(); if (await confirmDlg('Supprimer ce programme ?', '', 'Supprimer', true)) { delete db.customPrograms[el.dataset.id]; planCache.clear(); await save(); render(); } }
   else if (a === 'split') {
     if (db.current) return alertDlg('Termine ou annule la séance en cours d\'abord.');
     const v = Number(el.dataset.v); if (v === db.split) return;
-    const cur = stepAt(), base = cur === 'rest' ? null : sessionOf(cur).base;
-    db.split = v;
-    const r = planOf().rotation, idx = base ? r.findIndex(x => x !== 'rest' && sessionOf(x).base === base) : -1;
-    if (idx >= 0) setCursor(idx);
-    await save(); rerenderInPlace();
+    setSplit(v); await save(); rerenderInPlace();
   }
   else if (a === 'step') { db.step = Number(el.dataset.v); await save(); rerenderInPlace(); }
   else if (a === 'repweeks') { db.repriseWeeks = Number(el.dataset.v); await save(); rerenderInPlace(); }
@@ -1061,7 +1571,7 @@ document.addEventListener('click', async ev => {
     db.reprise.start = dayStr(d); if (daysBetween(db.reprise.start, dayStr()) < 0) db.reprise.start = dayStr();
     await save(); rerenderInPlace();
   }
-  else if (a === 'export') exportData(el.dataset.p === '1');
+  else if (a === 'export') exportData(el.dataset.p === '1', el);
   else if (a === 'import') { const i = $('#file-import'); i.value = ''; i.click(); }
   else if (a === 'persist') { try { await navigator.storage.persist(); } catch (_) {} rerenderInPlace(); }
   else if (a === 'update') { const w = swReg && swReg.waiting; if (w) w.postMessage({ type: 'SKIP_WAITING' }); else location.reload(); }
@@ -1070,17 +1580,13 @@ document.addEventListener('click', async ev => {
     await swReg.update().catch(() => {});
     setTimeout(() => { if (!swReg.waiting && !swReg.installing) alertDlg('Tu as la dernière version.'); }, 1500);
   }
-  else if (a === 'reset') {
-    if (await confirmDlg('Tout effacer ?', 'Historique, charges, photos : tout sera supprimé. Exporte avant.', 'Effacer', true) &&
-        await confirmDlg('Vraiment ?', 'Dernière chance.', 'Oui, tout effacer', true)) {
-      db = DEFAULT_DB(); await save(); await idb.clear('photos'); photoCache = {}; planCache.clear(); location.hash = '#/'; render();
-    }
-  }
 });
 document.addEventListener('change', async ev => {
   const el = ev.target, a = el.dataset.act;
   if (a === 'reprise') { db.reprise = el.checked ? { active: true, start: dayStr() } : { active: false, start: null }; await save(); rerenderInPlace(); }
   else if (a === 'equip') { db.equipment[el.dataset.id] = el.checked; db.equipSetup = true; await save(); rerenderInPlace(); }
+  else if (el.dataset.prof) { db.profile[el.dataset.prof] = str(el.value, el.dataset.prof === 'goal' ? 160 : 5).trim(); await save(); }
+  else if (el.hasAttribute('data-feel-note')) { if (db.current) { (db.current.feel || (db.current.feel = {})).note = str(el.value, 200); await save(); } }
   else if (a === 'avail') {
     const id = el.dataset.id, eqOk = missingEquip(id).length === 0;
     if (el.checked === eqOk) delete db.overrides[id]; else db.overrides[id] = el.checked;
@@ -1091,22 +1597,45 @@ $('#file-photo-cam').addEventListener('change', onPhotoFile);
 $('#file-photo-gal').addEventListener('change', onPhotoFile);
 $('#file-import').addEventListener('change', importFile);
 window.addEventListener('hashchange', render);
-// Balayage gauche / droite entre les exercices pendant la séance
-let touch0 = null;
+// Balayage : la carte suit le doigt, penche selon la vitesse et revient en place si le geste est trop court
+let drag = null;
 document.addEventListener('touchstart', e => {
-  if (!document.body.classList.contains('run') || $('#dlg').open || e.touches.length !== 1) { touch0 = null; return; }
-  touch0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  drag = null;
+  if (!document.body.classList.contains('run') || $('#dlg').open || e.touches.length !== 1) return;
+  if (e.target.closest('input, textarea, [data-hold], .seg')) return;
+  const el = $('.runbody'); if (!el || !el.contains(e.target)) return;
+  const t = e.touches[0];
+  drag = { x: t.clientX, y: t.clientY, lx: t.clientX, lt: Date.now(), v: 0, dx: 0, el, on: false };
 }, { passive: true });
-document.addEventListener('touchend', e => {
-  if (!touch0) return;
-  const dx = e.changedTouches[0].clientX - touch0.x, dy = e.changedTouches[0].clientY - touch0.y, dt = Date.now() - touch0.t;
-  touch0 = null;
-  if (Math.abs(dx) < 70 || Math.abs(dy) > 60 || dt > 600) return;
-  const [, route, arg] = (location.hash || '').split('/');
-  if (route !== 'run' || !db.current) return;
-  const i = parseInt(arg, 10) || 0, n = curItems().length;
-  if (dx < 0) location.hash = i + 1 < n ? `#/run/${i + 1}` : '#/end';
-  else if (i > 0) location.hash = `#/run/${i - 1}`;
+document.addEventListener('touchmove', e => {
+  if (!drag) return;
+  const t = e.touches[0], dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+  if (!drag.on) {
+    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) { drag.on = true; drag.el.style.transition = 'none'; }
+    else if (Math.abs(dy) > 12) { drag = null; return; }
+    else return;
+  }
+  const now = Date.now(); drag.v = (t.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = t.clientX; drag.lt = now;
+  const i = parseInt((location.hash.split('/')[2]) || '0', 10) || 0;
+  drag.edge = dx > 0 && i === 0;
+  drag.dx = dx;
+  const tx = drag.edge ? dx * 0.3 : dx, rot = reduced() ? 0 : Math.max(-6, Math.min(6, drag.v * 7));
+  drag.el.style.transform = `translateX(${tx}px) rotate(${rot}deg)`;
+}, { passive: true });
+document.addEventListener('touchend', () => {
+  const d = drag; drag = null;
+  if (!d || !d.on) return;
+  const [, route, arg] = location.hash.split('/');
+  const i = parseInt(arg, 10) || 0, n = db.current ? curItems().length : 0, el = d.el;
+  const go = route === 'run' && !d.edge && (Math.abs(d.dx) > 90 || (Math.abs(d.v) > 0.55 && Math.abs(d.dx) > 30));
+  if (go) {
+    const dir = d.dx < 0 ? -1 : 1;
+    el.style.transition = 'transform .16s ease-in, opacity .16s';
+    el.style.transform = `translateX(${dir * window.innerWidth * 0.6}px) rotate(${reduced() ? 0 : dir * 4}deg)`; el.style.opacity = '0';
+    setTimeout(() => { location.hash = dir < 0 ? (i + 1 < n ? `#/run/${i + 1}` : '#/end') : `#/run/${i - 1}`; }, 140);
+  } else {
+    el.style.transition = 'transform .45s cubic-bezier(.2, 1.5, .4, 1)'; el.style.transform = '';
+  }
 }, { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
@@ -1136,9 +1665,10 @@ async function boot() {
   let saved = await idb.get('kv', 'db');
   if (!saved) saved = await migrateLegacy();
   if (saved) {
-    const cur = saved.current;
+    const cur = saved.current, cp = saved.coachPending;
     db = sanitizeDB(mergeDefaults(saved));
     if (cur && allPrograms()[cur.programId]) db.current = cur;  // la séance locale en cours est conservée
+    if (cp) db.coachPending = sanitizePending(cp);
     if (db.current && db.current.split == null) db.current.split = 0;
   } else { try { navigator.storage?.persist?.(); } catch (_) {} }
   await save();

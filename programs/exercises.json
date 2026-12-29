@@ -77,7 +77,7 @@
    "pompes",
    "dev_couche_halteres"
   ],
-  "eq": "charge",
+  "eq": "pdc",
   "img": 2
  },
  "pompes": {
